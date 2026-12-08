@@ -647,11 +647,13 @@ export default function App() {
   if (!authReady) {
     return (
       <MotionConfig reducedMotion="user">
-        <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#F8FAFC] dark:bg-[#0E1116] text-[#0F172A] dark:text-[#F1F5F9] p-6">
-          <Loader2 className="w-6 h-6 animate-spin text-[#0F6B4E] dark:text-[#10B981]" />
-          <p className="text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-            Memeriksa sesi akun Google...
-          </p>
+        <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-canvas text-ink p-6">
+          <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-3 py-1 text-[11px] font-semibold tracking-[0.08em] text-muted">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+            INFORMATIKA · UMSURA
+          </div>
+          <Loader2 className="h-5 w-5 animate-spin text-accent" />
+          <p className="text-sm font-medium text-muted">Memeriksa sesi akun Google…</p>
         </div>
       </MotionConfig>
     );
@@ -667,7 +669,13 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex bg-[#F8FAFC] dark:bg-[#0E1116] text-[#0F172A] dark:text-[#F1F5F9]">
+      <div className="min-h-screen flex bg-canvas text-ink">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent focus:shadow-pop"
+        >
+          Lewati ke konten utama
+        </a>
         <Sidebar
           activeNav={activeNav}
           onSelectNav={handleSelectNav}
