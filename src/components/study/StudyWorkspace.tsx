@@ -21,6 +21,7 @@ import { PrediksiUasTab } from './PrediksiUasTab';
 import { LatihanHafalanTab } from './LatihanHafalanTab';
 import { CodeTraceStudio } from './CodeTraceStudio';
 import { DiagramAnimasiPanel } from './DiagramAnimasiPanel';
+import { postApiJson } from '../../utils/apiClient';
 
 interface StudyWorkspaceProps {
   topic: StudyTopicData;
@@ -96,20 +97,15 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
     setLoadingMore(true);
     setMoreError(null);
     try {
-      const res = await fetch('/api/study/more-examples', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await postApiJson<{ examples?: CalculationExample[] }>(
+        '/api/study/more-examples',
+        {
           topicTitle: topic.title,
           existingTitles: examples.map((e) => e.title),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Gagal membuat contoh soal tambahan.');
-      }
+        }
+      );
       if (Array.isArray(data.examples) && data.examples.length > 0) {
-        setExamples((prev) => [...prev, ...data.examples]);
+        setExamples((prev) => [...prev, ...data.examples!]);
       }
     } catch (err) {
       setMoreError(err instanceof Error ? err.message : 'Gagal memuat contoh hitungan lain.');

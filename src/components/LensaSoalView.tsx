@@ -9,6 +9,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { MathRenderer } from './MathRenderer';
+import { postApiJson } from '../utils/apiClient';
 
 interface LensaSolution {
   detectedTopic: string;
@@ -79,19 +80,11 @@ export const LensaSoalView: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/lensa/solve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          questionText: questionText.trim() || undefined,
-          imageBase64: imageBase64 || undefined,
-          mimeType: mimeType || undefined,
-        }),
+      const data = await postApiJson<LensaSolution>('/api/lensa/solve', {
+        questionText: questionText.trim() || undefined,
+        imageBase64: imageBase64 || undefined,
+        mimeType: mimeType || undefined,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Gagal menganalisa soal.');
-      }
       setSolution(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Terjadi kesalahan saat menganalisa soal.');

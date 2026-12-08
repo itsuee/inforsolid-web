@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Send, Trash2 } from 'lucide-react';
 import type { ChatMessage } from '../types/study';
 import { RichMathText } from './MathRenderer';
+import { postApiJson } from '../utils/apiClient';
 
 const STARTER_PROMPTS = [
   'Jelaskan bedanya pass-by-value dan pass-by-pointer di C++ dengan contoh singkat.',
@@ -78,18 +79,10 @@ export const ChatAiView: React.FC<ChatAiViewProps> = ({ userName }) => {
     setLoading(true);
 
     try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          history: messages.map((m) => ({ role: m.role, text: m.text })),
-          message: trimmed,
-        }),
+      const data = await postApiJson<{ reply: string }>('/api/chat', {
+        history: messages.map((m) => ({ role: m.role, text: m.text })),
+        message: trimmed,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Gagal mendapatkan balasan tutor.');
-      }
       setMessages((prev) => [
         ...prev,
         {

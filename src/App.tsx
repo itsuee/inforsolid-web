@@ -26,6 +26,7 @@ import {
 } from './utils/studyLogic';
 import { parseRoute, routeToPath, ROUTES, type AppRoute } from './utils/routing';
 import { FOCUS_TRACKS, focusAudio, type FocusTrackId } from './utils/focusAudio';
+import { postApiJson } from './utils/apiClient';
 import { auth } from './firebase';
 import {
   createSemesterNoteInDb,
@@ -438,20 +439,11 @@ export default function App() {
           ? 'Kisi-Kisi & Soal Prediksi UAS'
           : undefined;
 
-      const res = await fetch('/api/study/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topicQuery: query,
-          modeFocus: modeLabel,
-          attachmentContext: attachmentText,
-        }),
+      const generated = await postApiJson<StudyTopicData>('/api/study/generate', {
+        topicQuery: query,
+        modeFocus: modeLabel,
+        attachmentContext: attachmentText,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Gagal menyiapkan materi belajar.');
-      }
-      const generated = data as StudyTopicData;
       setCustomTopics((prev) => ({ ...prev, [generated.id]: generated }));
       openTopic(generated);
     } catch (err) {

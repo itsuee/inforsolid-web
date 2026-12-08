@@ -60,6 +60,12 @@ export const GoogleLoginGate: React.FC<GoogleLoginGateProps> = ({
         setErrorMessage(
           'Popup login diblokir oleh browser. Izinkan popup untuk situs ini lalu klik masuk kembali.'
         );
+      } else if (code === 'auth/unauthorized-domain') {
+        const currentHost =
+          typeof window !== 'undefined' ? window.location.hostname : 'domain ini';
+        setErrorMessage(
+          `Domain "${currentHost}" belum diizinkan di Firebase Authentication. Tambahkan "${currentHost}" di Firebase Console → Authentication → Settings → Authorized domains.`
+        );
       } else {
         setErrorMessage(
           err instanceof Error
