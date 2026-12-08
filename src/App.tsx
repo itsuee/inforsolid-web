@@ -6,6 +6,7 @@ import type {
   CheckpointData,
   ModeFilter,
   NavSection,
+  QuizResult,
   SemesterNote,
   StudyTopicData,
 } from './types/study';
@@ -19,6 +20,8 @@ import {
   buildUpdatedCheckpoint,
   calculateSemesterProgress,
   clampCountdownDays,
+  computeCourseProgress,
+  computeTopicProgress,
 } from './utils/studyLogic';
 import { FOCUS_TRACKS, focusAudio, type FocusTrackId } from './utils/focusAudio';
 import { auth } from './firebase';
@@ -47,6 +50,7 @@ const STORAGE_KEYS = {
   CHECKPOINT: 'umsura_checkpoint',
   NOTES: 'umsura_notes',
   MASTERED_CARDS: 'umsura_mastered_cards',
+  QUIZ_RESULTS: 'umsura_quiz_results',
   CUSTOM_TOPICS: 'umsura_custom_topics',
 } as const;
 
@@ -94,7 +98,10 @@ export default function App() {
     readStorage<SemesterNote[]>(STORAGE_KEYS.NOTES, INITIAL_SEMESTER_NOTES)
   );
   const [masteredCardIds, setMasteredCardIds] = useState<string[]>(() =>
-    readStorage<string[]>(STORAGE_KEYS.MASTERED_CARDS, ['fc-sd-1', 'fc-ptr-1'])
+    readStorage<string[]>(STORAGE_KEYS.MASTERED_CARDS, [])
+  );
+  const [quizResults, setQuizResults] = useState<Record<string, QuizResult>>(() =>
+    readStorage<Record<string, QuizResult>>(STORAGE_KEYS.QUIZ_RESULTS, {})
   );
   const [customTopics, setCustomTopics] = useState<Record<string, StudyTopicData>>(() =>
     readStorage<Record<string, StudyTopicData>>(STORAGE_KEYS.CUSTOM_TOPICS, {})
@@ -214,6 +221,14 @@ export default function App() {
 
   useEffect(() => {
     try {
+      window.localStorage.setItem(STORAGE_KEYS.QUIZ_RESULTS, JSON.stringify(quizResults));
+    } catch {
+      // ignore
+    }
+  }, [quizResults]);
+
+  useEffect(() => {
+    try {
       window.localStorage.setItem(STORAGE_KEYS.CUSTOM_TOPICS, JSON.stringify(customTopics));
     } catch {
       // ignore
@@ -247,14 +262,20 @@ export default function App() {
     [customTopics]
   );
 
-  const totalAvailableCards = useMemo(() => {
-    return Object.values(SEED_TOPICS).reduce((sum, t) => sum + t.flashcards.length, 0);
-  }, []);
-
   const semesterProgress = useMemo(
-    () => calculateSemesterProgress(CORE_COURSES, masteredCardIds, totalAvailableCards),
-    [masteredCardIds, totalAvailableCards]
+    () => calculateSemesterProgress(allTopics, masteredCardIds),
+    [allTopics, masteredCardIds]
   );
+
+  const courseProgress = useMemo(
+    () => computeCourseProgress(CORE_COURSES, allTopics, masteredCardIds),
+    [allTopics, masteredCardIds]
+  );
+
+  const courseForTopic = (topic: StudyTopicData) =>
+    CORE_COURSES.find((course) =>
+      topic.courseName.toLowerCase().includes(course.title.toLowerCase())
+    );
 
   const persistProgress = (nextCheckpoint: CheckpointData, nextMastered: string[]) => {
     if (!user || cloudHydratedUidRef.current !== user.uid) return;
@@ -283,20 +304,18 @@ export default function App() {
     }
   };
 
-  const openTopic = (topic: StudyTopicData, sectionLabel = 'Ringkasan & Hitungan', pct = 45) => {
+  const openTopic = (topic: StudyTopicData, sectionLabel = 'Ringkasan & Hitungan') => {
     setActiveNav('rangkum');
     setActiveTopic(topic);
     setGenerateError(null);
-    const matchingCourse = CORE_COURSES.find((c) =>
-      topic.courseName.toLowerCase().includes(c.title.toLowerCase())
-    );
+    const matchingCourse = courseForTopic(topic);
     const nextCheckpoint = buildUpdatedCheckpoint(checkpoint, {
       courseId: matchingCourse?.id ?? checkpoint.courseId,
       topicId: topic.id,
       courseTitle: matchingCourse?.title ?? topic.courseName.split('·')[0].trim(),
       topicTitle: topic.title,
       sectionLabel,
-      progressPercent: pct,
+      progressPercent: computeTopicProgress(topic, masteredCardIds, quizResults[topic.id]),
     });
     setCheckpoint(nextCheckpoint);
     persistProgress(nextCheckpoint, masteredCardIds);
@@ -370,7 +389,7 @@ export default function App() {
 
   const handleResumeCheckpoint = () => {
     const target = allTopics[checkpoint.topicId] ?? SEED_TOPICS['sistem-digital-gerbang-logika'];
-    openTopic(target, checkpoint.sectionLabel, checkpoint.progressPercent);
+    openTopic(target, checkpoint.sectionLabel);
   };
 
   const handleMarkCardStatus = (cardId: string, mastered: boolean) => {
@@ -383,19 +402,61 @@ export default function App() {
         : masteredCardIds;
     setMasteredCardIds(nextMastered);
 
+    if (!activeTopic) return;
+    const matchingCourse = courseForTopic(activeTopic);
     const nextCheckpoint = buildUpdatedCheckpoint(checkpoint, {
+      courseId: matchingCourse?.id ?? checkpoint.courseId,
+      topicId: activeTopic.id,
+      courseTitle: matchingCourse?.title ?? checkpoint.courseTitle,
+      topicTitle: activeTopic.title,
       sectionLabel: 'Latihan & Hafalan',
-      progressPercent: Math.max(checkpoint.progressPercent, mastered ? 88 : 76),
+      progressPercent: computeTopicProgress(
+        activeTopic,
+        nextMastered,
+        quizResults[activeTopic.id]
+      ),
     });
     setCheckpoint(nextCheckpoint);
     persistProgress(nextCheckpoint, nextMastered);
   };
 
-  const handleUpdateCheckpointSection = (sectionLabel: string, pct: number) => {
-    if (checkpoint.sectionLabel === sectionLabel && checkpoint.progressPercent === pct) return;
+  const handleUpdateCheckpointSection = (sectionLabel: string) => {
+    if (!activeTopic) return;
+    const matchingCourse = courseForTopic(activeTopic);
     const nextCheckpoint = buildUpdatedCheckpoint(checkpoint, {
+      courseId: matchingCourse?.id ?? checkpoint.courseId,
+      topicId: activeTopic.id,
+      courseTitle: matchingCourse?.title ?? checkpoint.courseTitle,
+      topicTitle: activeTopic.title,
       sectionLabel,
-      progressPercent: pct,
+      progressPercent: computeTopicProgress(
+        activeTopic,
+        masteredCardIds,
+        quizResults[activeTopic.id]
+      ),
+    });
+    if (
+      nextCheckpoint.sectionLabel === checkpoint.sectionLabel &&
+      nextCheckpoint.progressPercent === checkpoint.progressPercent
+    ) {
+      return;
+    }
+    setCheckpoint(nextCheckpoint);
+    persistProgress(nextCheckpoint, masteredCardIds);
+  };
+
+  const handleQuizProgress = (correct: number, total: number) => {
+    if (!activeTopic) return;
+    const result: QuizResult = { correct, total, updatedAt: new Date().toISOString() };
+    setQuizResults((prev) => ({ ...prev, [activeTopic.id]: result }));
+    const matchingCourse = courseForTopic(activeTopic);
+    const nextCheckpoint = buildUpdatedCheckpoint(checkpoint, {
+      courseId: matchingCourse?.id ?? checkpoint.courseId,
+      topicId: activeTopic.id,
+      courseTitle: matchingCourse?.title ?? checkpoint.courseTitle,
+      topicTitle: activeTopic.title,
+      sectionLabel: `Kuis (${correct}/${total} Benar)`,
+      progressPercent: computeTopicProgress(activeTopic, masteredCardIds, result),
     });
     setCheckpoint(nextCheckpoint);
     persistProgress(nextCheckpoint, masteredCardIds);
@@ -514,7 +575,7 @@ export default function App() {
           exit={{ opacity: 0, y: -6 }}
           transition={ROUTE_TRANSITION}
         >
-          <ChatAiView />
+          <ChatAiView userName={user.displayName} />
         </motion.div>
       );
     }
@@ -554,6 +615,7 @@ export default function App() {
             masteredCardIds={masteredCardIds}
             onBackHome={() => setActiveTopic(null)}
             onUpdateCheckpointSection={handleUpdateCheckpointSection}
+            onQuizProgress={handleQuizProgress}
             onMarkCardStatus={handleMarkCardStatus}
           />
         </motion.div>
@@ -570,6 +632,7 @@ export default function App() {
       >
         <HomeHub
           courses={CORE_COURSES}
+          courseProgress={courseProgress}
           checkpoint={checkpoint}
           isGenerating={isGenerating}
           errorMessage={generateError}

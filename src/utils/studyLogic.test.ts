@@ -5,11 +5,60 @@ import {
   calculateSemesterProgress,
   clampCountdownDays,
   clampTraceStep,
+  computeCourseProgress,
+  computeTopicProgress,
   formatCountdownLabel,
   formatTimerMMSS,
   layoutConceptTree,
 } from './studyLogic';
-import type { CheckpointData, ConceptNode, CourseCardData, TraceStep } from '../types/study';
+import type {
+  CheckpointData,
+  ConceptNode,
+  CourseCardData,
+  StudyTopicData,
+  TraceStep,
+} from '../types/study';
+
+function makeTopic(id: string, courseName: string, cardIds: string[]): StudyTopicData {
+  return {
+    id,
+    courseName,
+    title: id,
+    subtitle: '',
+    isQuantitativeOrLogic: false,
+    everydayAnalogy: '',
+    simplerExplanation: '',
+    formalDefinition: '',
+    keyTakeaways: [],
+    calculationExamples: [],
+    conceptMap: { id: `${id}-root`, title: id, summary: '' },
+    prediksiUas: { kisiKisi: [], lecturerTraps: [], simulationQuestions: [] },
+    flashcards: cardIds.map((cardId) => ({ id: cardId, front: cardId, back: cardId })),
+    quiz: [],
+    codeStudio: {
+      complexityTime: '',
+      complexitySpace: '',
+      primaryLanguage: 'cpp',
+      variants: {} as StudyTopicData['codeStudio']['variants'],
+      traceSteps: [],
+      scratchpadStarterJs: '',
+      challenges: [],
+    },
+    diagramStudio: { visualType: 'logic_gate', youtubeQuery: '', steps: [] },
+  };
+}
+
+function makeCourse(id: string, title: string): CourseCardData {
+  return {
+    id,
+    code: id.toUpperCase(),
+    title,
+    shortDesc: '',
+    wajibUas: true,
+    defaultTopicId: `${id}-topic`,
+    iconKey: 'code',
+  };
+}
 
 test('formatTimerMMSS formats minutes and seconds with zero padding', () => {
   assert.equal(formatTimerMMSS(1500), '25:00');
@@ -26,37 +75,67 @@ test('UAS countdown clamping and formatting', () => {
   assert.equal(formatCountdownLabel(0), 'Hari H UAS');
 });
 
-test('calculateSemesterProgress aggregates course progress and mastered cards', () => {
-  const courses: CourseCardData[] = [
-    {
-      id: 'c1',
-      code: 'IF101',
-      title: 'Dasar Pemrograman',
-      shortDesc: 'C++',
-      topicCount: 10,
-      completedTopics: 5,
-      wajibUas: true,
-      defaultTopicId: 't1',
-      iconKey: 'code',
-    },
-    {
-      id: 'c2',
-      code: 'IF102',
-      title: 'Sistem Digital',
-      shortDesc: 'Boolean',
-      topicCount: 10,
-      completedTopics: 5,
-      wajibUas: true,
-      defaultTopicId: 't2',
-      iconKey: 'digital',
-    },
-  ];
+test('calculateSemesterProgress derives percentages from existing cards only', () => {
+  const topics: Record<string, StudyTopicData> = {
+    t1: makeTopic('t1', 'Sistem Digital · IF-103', ['a', 'b']),
+    t2: makeTopic('t2', 'Kalkulus & Aljabar · IF-102', ['c']),
+  };
 
-  const stats = calculateSemesterProgress(courses, ['f1', 'f2'], 4);
-  assert.equal(stats.completedTopics, 10);
-  assert.equal(stats.totalTopics, 20);
-  assert.equal(stats.overallPercent, 50);
-  assert.equal(stats.projectedGpa, '3.59');
+  const stats = calculateSemesterProgress(topics, ['a', 'c', 'stale-id']);
+  assert.equal(stats.masteredCards, 2);
+  assert.equal(stats.totalCards, 3);
+  assert.equal(stats.overallPercent, 67);
+
+  assert.deepEqual(calculateSemesterProgress({}, ['a']), {
+    masteredCards: 0,
+    totalCards: 0,
+    overallPercent: 0,
+  });
+});
+
+test('computeCourseProgress attributes topics to their course', () => {
+  const courses = [makeCourse('sisdig', 'Sistem Digital'), makeCourse('kalkulus', 'Kalkulus & Aljabar')];
+  const topics: Record<string, StudyTopicData> = {
+    t1: makeTopic('t1', 'Sistem Digital · IF-103', ['a', 'b']),
+    t2: makeTopic('t2', 'Sistem Digital · IF-103', ['c']),
+    t3: makeTopic('t3', 'Kalkulus & Aljabar · IF-102', ['d']),
+  };
+
+  const stats = computeCourseProgress(courses, topics, ['a', 'c', 'd']);
+  assert.deepEqual(stats.sisdig, {
+    courseId: 'sisdig',
+    topicCount: 2,
+    totalCards: 3,
+    masteredCards: 2,
+    percent: 67,
+  });
+  assert.deepEqual(stats.kalkulus, {
+    courseId: 'kalkulus',
+    topicCount: 1,
+    totalCards: 1,
+    masteredCards: 1,
+    percent: 100,
+  });
+});
+
+test('computeTopicProgress blends card mastery and quiz performance', () => {
+  const topic = makeTopic('t', 'Sistem Digital · IF-103', ['a', 'b']);
+
+  // 1/2 cards mastered (50%) + 1/2 quiz correct (50%) → 50%
+  assert.equal(
+    computeTopicProgress(topic, ['a'], { correct: 1, total: 2, updatedAt: '' }),
+    50
+  );
+  // No quiz → card mastery only
+  assert.equal(computeTopicProgress(topic, ['a', 'b']), 100);
+  // Quiz only when a topic has no flashcards
+  const quizOnly = makeTopic('q', 'Sistem Digital · IF-103', []);
+  assert.equal(
+    computeTopicProgress(quizOnly, [], { correct: 3, total: 4, updatedAt: '' }),
+    75
+  );
+  // Nothing mastered → 0, never a hardcoded floor
+  assert.equal(computeTopicProgress(topic, []), 0);
 });
 
 test('buildUpdatedCheckpoint clamps progress between 0 and 100', () => {
