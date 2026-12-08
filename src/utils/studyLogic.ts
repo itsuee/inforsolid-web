@@ -2,6 +2,10 @@ import type {
   CheckpointData,
   ConceptNode,
   CourseCardData,
+  CourseProgressStats,
+  QuizResult,
+  SemesterProgress,
+  StudyTopicData,
   TraceStep,
 } from '../types/study';
 
@@ -59,34 +63,104 @@ export function formatCountdownLabel(days: number): string {
 }
 
 /**
- * Computes overall Semester 1 target progress & projected GPA score from course completion and mastered flashcards.
+ * A topic belongs to a course when its display name contains the course title
+ * (e.g. "Sistem Digital · IF-103" belongs to "Sistem Digital").
+ */
+export function topicBelongsToCourse(topic: StudyTopicData, course: CourseCardData): boolean {
+  return topic.courseName.toLowerCase().includes(course.title.toLowerCase());
+}
+
+function countTopicCards(
+  topic: StudyTopicData,
+  mastered: Set<string>
+): { totalCards: number; masteredCards: number } {
+  let totalCards = 0;
+  let masteredCards = 0;
+  for (const card of topic.flashcards) {
+    totalCards += 1;
+    if (mastered.has(card.id)) masteredCards += 1;
+  }
+  return { totalCards, masteredCards };
+}
+
+/**
+ * Real topic progress: weighted mastery of flashcards and (when answered) quiz results.
+ * No fixed section percentages — the number only moves when the student actually masters something.
+ */
+export function computeTopicProgress(
+  topic: StudyTopicData,
+  masteredCardIds: string[],
+  quiz?: QuizResult
+): number {
+  const { totalCards, masteredCards } = countTopicCards(topic, new Set(masteredCardIds));
+  const cardRatio = totalCards > 0 ? masteredCards / totalCards : 0;
+  const hasQuiz = Boolean(quiz && quiz.total > 0);
+  const quizRatio = hasQuiz ? Math.min(1, Math.max(0, quiz.correct / quiz.total)) : 0;
+
+  if (hasQuiz && totalCards > 0) {
+    return Math.round((cardRatio * 0.6 + quizRatio * 0.4) * 100);
+  }
+  if (hasQuiz) {
+    return Math.round(quizRatio * 100);
+  }
+  return Math.round(cardRatio * 100);
+}
+
+/**
+ * Semester-wide progress derived only from real activity: mastered flashcards
+ * across every available topic. Replaces the old static course counters.
  */
 export function calculateSemesterProgress(
-  courses: CourseCardData[],
-  masteredCardIds: string[],
-  totalAvailableCards: number
-): {
-  completedTopics: number;
-  totalTopics: number;
-  overallPercent: number;
-  projectedGpa: string;
-} {
-  const totalTopics = courses.reduce((acc, c) => acc + c.topicCount, 0);
-  const completedTopics = courses.reduce((acc, c) => acc + c.completedTopics, 0);
-  const topicRatio = totalTopics > 0 ? completedTopics / totalTopics : 0;
-  const cardRatio =
-    totalAvailableCards > 0
-      ? Math.min(1, masteredCardIds.length / totalAvailableCards)
-      : 0;
+  topics: Record<string, StudyTopicData>,
+  masteredCardIds: string[]
+): SemesterProgress {
+  const mastered = new Set(masteredCardIds);
+  let totalCards = 0;
+  let masteredCards = 0;
 
-  const overallPercent = Math.round((topicRatio * 0.75 + cardRatio * 0.25) * 100);
-  const gpaVal = Math.min(4.0, 3.25 + (overallPercent / 100) * 0.68);
+  for (const topic of Object.values(topics)) {
+    const stats = countTopicCards(topic, mastered);
+    totalCards += stats.totalCards;
+    masteredCards += stats.masteredCards;
+  }
+
   return {
-    completedTopics,
-    totalTopics,
-    overallPercent,
-    projectedGpa: gpaVal.toFixed(2),
+    masteredCards,
+    totalCards,
+    overallPercent: totalCards > 0 ? Math.round((masteredCards / totalCards) * 100) : 0,
   };
+}
+
+/** Per-course progress derived from the topics that actually exist for that course. */
+export function computeCourseProgress(
+  courses: CourseCardData[],
+  topics: Record<string, StudyTopicData>,
+  masteredCardIds: string[]
+): Record<string, CourseProgressStats> {
+  const mastered = new Set(masteredCardIds);
+  const result: Record<string, CourseProgressStats> = {};
+
+  for (const course of courses) {
+    const courseTopics = Object.values(topics).filter((topic) =>
+      topicBelongsToCourse(topic, course)
+    );
+    let totalCards = 0;
+    let masteredCards = 0;
+    for (const topic of courseTopics) {
+      const stats = countTopicCards(topic, mastered);
+      totalCards += stats.totalCards;
+      masteredCards += stats.masteredCards;
+    }
+    result[course.id] = {
+      courseId: course.id,
+      topicCount: courseTopics.length,
+      totalCards,
+      masteredCards,
+      percent: totalCards > 0 ? Math.round((masteredCards / totalCards) * 100) : 0,
+    };
+  }
+
+  return result;
 }
 
 /**

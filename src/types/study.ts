@@ -173,11 +173,32 @@ export interface CourseCardData {
   code: string;
   title: string;
   shortDesc: string;
-  topicCount: number;
-  completedTopics: number;
   wajibUas: boolean;
   defaultTopicId: string;
   iconKey: 'code' | 'calculus' | 'digital';
+}
+
+/** Per-course progress derived from real activity (mastered cards), never stored statically. */
+export interface CourseProgressStats {
+  courseId: string;
+  topicCount: number;
+  totalCards: number;
+  masteredCards: number;
+  percent: number;
+}
+
+/** Semester-wide progress derived from real activity across every available topic. */
+export interface SemesterProgress {
+  masteredCards: number;
+  totalCards: number;
+  overallPercent: number;
+}
+
+/** Latest quiz score for a topic, tracked so percentages reflect real performance. */
+export interface QuizResult {
+  correct: number;
+  total: number;
+  updatedAt: string;
 }
 
 export interface CheckpointData {
