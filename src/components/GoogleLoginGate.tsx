@@ -76,7 +76,7 @@ export const GoogleLoginGate: React.FC<GoogleLoginGateProps> = ({
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-5 lg:px-8">
         <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-accent-solid text-[13px] font-extrabold tracking-tight text-white shadow-xs">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-accent-solid text-[13px] font-bold tracking-tight text-white shadow-xs">
             RB
           </span>
           <div>

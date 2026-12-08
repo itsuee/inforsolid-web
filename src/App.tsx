@@ -22,7 +22,9 @@ import {
   clampCountdownDays,
   computeCourseProgress,
   computeTopicProgress,
+  POMODORO_SESSION_SECONDS,
 } from './utils/studyLogic';
+import { parseRoute, routeToPath, ROUTES, type AppRoute } from './utils/routing';
 import { FOCUS_TRACKS, focusAudio, type FocusTrackId } from './utils/focusAudio';
 import { auth } from './firebase';
 import {
@@ -99,7 +101,11 @@ export default function App() {
   const [cloudError, setCloudError] = useState<string | null>(null);
   const cloudHydratedUidRef = useRef<string | null>(null);
 
-  const [activeNav, setActiveNav] = useState<NavSection>('rangkum');
+  const [route, setRoute] = useState<AppRoute>(() =>
+    typeof window === 'undefined'
+      ? { section: 'rangkum' }
+      : parseRoute(window.location.pathname)
+  );
   const [modeFilter, setModeFilter] = useState<ModeFilter>('semua');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -130,13 +136,12 @@ export default function App() {
     readStorage<Record<string, StudyTopicData>>(STORAGE_KEYS.CUSTOM_TOPICS, {})
   );
 
-  // Active Study Topic (null = Home Hub)
-  const [activeTopic, setActiveTopic] = useState<StudyTopicData | null>(null);
+  // Active Study Topic is derived from the URL (null = Home Hub)
   const [isGenerating, setIsGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
 
-  // Pomodoro Timer (25:00 = 1500s)
-  const [pomodoroSeconds, setPomodoroSeconds] = useState(1500);
+  // Pomodoro Timer
+  const [pomodoroSeconds, setPomodoroSeconds] = useState(POMODORO_SESSION_SECONDS);
   const [pomodoroRunning, setPomodoroRunning] = useState(false);
 
   // Musik Fokus state
@@ -158,7 +163,6 @@ export default function App() {
     if (!user) {
       cloudHydratedUidRef.current = null;
       setCloudError(null);
-      setActiveTopic(null);
       return;
     }
 
@@ -285,6 +289,9 @@ export default function App() {
     [customTopics]
   );
 
+  const activeNav = route.section;
+  const activeTopic = route.topicId ? allTopics[route.topicId] ?? null : null;
+
   const semesterProgress = useMemo(
     () => calculateSemesterProgress(allTopics, masteredCardIds),
     [allTopics, masteredCardIds]
@@ -309,10 +316,55 @@ export default function App() {
     };
   }, [checkpoint, allTopics, masteredCardIds, quizResults]);
 
+  // Keep URL and app state in sync with browser history (back/forward).
+  useEffect(() => {
+    const onPopState = () => setRoute(parseRoute(window.location.pathname));
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Unknown topic deep links fall back to the home hub instead of a blank page.
+  useEffect(() => {
+    if (route.topicId && !activeTopic) {
+      window.history.replaceState({}, '', ROUTES.home);
+      setRoute({ section: 'rangkum' });
+    }
+  }, [route.topicId, activeTopic]);
+
+  // Route-aware document title.
+  useEffect(() => {
+    const sectionTitles: Record<NavSection, string> = {
+      rangkum: 'Rangkum Materi',
+      lensa: 'Lensa Soal',
+      chat: 'Chat AI',
+      catatan: 'Catatan Semester',
+    };
+    document.title = activeTopic
+      ? `${activeTopic.title} · Ruang Belajar Kuliah`
+      : `${sectionTitles[activeNav]} · Ruang Belajar Kuliah`;
+  }, [activeNav, activeTopic]);
+
+  // Reset scroll position on page change.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [route.section, route.topicId]);
+
   const courseForTopic = (topic: StudyTopicData) =>
     CORE_COURSES.find((course) =>
       topic.courseName.toLowerCase().includes(course.title.toLowerCase())
     );
+
+  const navigate = (next: AppRoute, options?: { replace?: boolean }) => {
+    const path = routeToPath(next);
+    if (window.location.pathname !== path) {
+      if (options?.replace) {
+        window.history.replaceState({}, '', path);
+      } else {
+        window.history.pushState({}, '', path);
+      }
+    }
+    setRoute(next);
+  };
 
   const persistProgress = (nextCheckpoint: CheckpointData, nextMastered: string[]) => {
     if (!user || cloudHydratedUidRef.current !== user.uid) return;
@@ -342,8 +394,7 @@ export default function App() {
   };
 
   const openTopic = (topic: StudyTopicData, sectionLabel = 'Ringkasan & Hitungan') => {
-    setActiveNav('rangkum');
-    setActiveTopic(topic);
+    navigate({ section: 'rangkum', topicId: topic.id });
     setGenerateError(null);
     const matchingCourse = courseForTopic(topic);
     const nextCheckpoint = buildUpdatedCheckpoint(checkpoint, {
@@ -538,8 +589,7 @@ export default function App() {
     focusAudio.stop();
     setMusicPlaying(false);
     setPomodoroRunning(false);
-    setActiveTopic(null);
-    setActiveNav('rangkum');
+    navigate({ section: 'rangkum' });
     await signOut(auth);
   };
 
@@ -570,10 +620,7 @@ export default function App() {
   };
 
   const handleSelectNav = (nav: NavSection) => {
-    if (nav === 'rangkum' && activeNav === 'rangkum') {
-      setActiveTopic(null);
-    }
-    setActiveNav(nav);
+    navigate({ section: nav });
   };
 
   const renderMainContent = () => {
@@ -638,7 +685,7 @@ export default function App() {
             topic={activeTopic}
             modeFilter={modeFilter}
             masteredCardIds={masteredCardIds}
-            onBackHome={() => setActiveTopic(null)}
+            onBackHome={() => navigate({ section: 'rangkum' })}
             onUpdateCheckpointSection={handleUpdateCheckpointSection}
             onQuizProgress={handleQuizProgress}
             onMarkCardStatus={handleMarkCardStatus}
@@ -726,7 +773,7 @@ export default function App() {
             onTogglePomodoro={() => setPomodoroRunning((r) => !r)}
             onResetPomodoro={() => {
               setPomodoroRunning(false);
-              setPomodoroSeconds(1500);
+              setPomodoroSeconds(POMODORO_SESSION_SECONDS);
             }}
             darkMode={darkMode}
             onToggleDarkMode={handleToggleDarkMode}

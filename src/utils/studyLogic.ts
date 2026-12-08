@@ -38,6 +38,9 @@ export interface ConceptTreeLayout {
   height: number;
 }
 
+/** One standard Pomodoro focus session (25 minutes). */
+export const POMODORO_SESSION_SECONDS = 25 * 60;
+
 /**
  * Formats seconds into MM:SS with zero-padding for Pomodoro timer display.
  */

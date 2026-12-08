@@ -23,7 +23,7 @@
   --accent-solid: #0f6b4e;
   --accent-solid-hover: #0b533c;
 
-  --accent-gold: #b9852b;
+  --accent-gold: #9a6e18;
   --accent-gold-tint: #fbf4e4;
 
   --accent-danger: #b42318;
@@ -107,9 +107,6 @@
   --color-ink: var(--text-primary);
   --color-muted: var(--text-secondary);
   --color-faint: var(--text-tertiary);
-
-  --shadow-card: var(--shadow-card);
-  --shadow-pop: var(--shadow-pop);
 }
 
 @layer base {
@@ -178,30 +175,12 @@
     color: #e2e8f0;
   }
 
-  .hairline-top {
-    border-top: 1px solid var(--border-hairline);
-  }
-
-  .hairline-bottom {
-    border-bottom: 1px solid var(--border-hairline);
-  }
-
   .eyebrow {
     font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--text-tertiary);
-  }
-
-  /* Subtle academic paper texture for hero surfaces */
-  .paper-grid {
-    background-image: radial-gradient(
-      circle at 1px 1px,
-      color-mix(in oklab, var(--text-tertiary) 18%, transparent) 1px,
-      transparent 0
-    );
-    background-size: 22px 22px;
   }
 }
 

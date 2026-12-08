@@ -71,11 +71,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   useEffect(() => {
     if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onCloseMobile();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [mobileOpen, onCloseMobile]);
 
   const handleSaveDays = (e: React.FormEvent) => {
@@ -93,7 +98,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Brand */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-solid text-[13px] font-extrabold tracking-tight text-white shadow-xs">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-solid text-[13px] font-bold tracking-tight text-white shadow-xs">
               RB
             </span>
             <div className="min-w-0">

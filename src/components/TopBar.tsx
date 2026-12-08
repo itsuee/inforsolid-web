@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { LogOut, Menu, Moon, Pause, Play, RotateCcw, Sun, Timer } from 'lucide-react';
 import type { ModeFilter } from '../types/study';
-import { formatTimerMMSS } from '../utils/studyLogic';
+import { formatTimerMMSS, POMODORO_SESSION_SECONDS } from '../utils/studyLogic';
 
 interface TopBarProps {
   modeFilter: ModeFilter;
@@ -24,8 +24,6 @@ const FILTER_OPTIONS: Array<{ id: ModeFilter; label: string }> = [
   { id: 'hitungan_kode', label: 'Hitungan & Kode' },
   { id: 'prediksi_uas', label: 'Prediksi UAS' },
 ];
-
-const POMODORO_TOTAL_SECONDS = 1500;
 
 const PILL_TRANSITION = {
   type: 'tween' as const,
@@ -60,7 +58,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const initials = getInitials(displayName);
   const pomodoroRatio = Math.min(
     1,
-    Math.max(0, pomodoroSeconds / POMODORO_TOTAL_SECONDS)
+    Math.max(0, pomodoroSeconds / POMODORO_SESSION_SECONDS)
   );
 
   return (
