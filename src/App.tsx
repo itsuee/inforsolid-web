@@ -1,0 +1,660 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { Loader2 } from 'lucide-react';
+import type {
+  CheckpointData,
+  ModeFilter,
+  NavSection,
+  SemesterNote,
+  StudyTopicData,
+} from './types/study';
+import {
+  CORE_COURSES,
+  DEFAULT_CHECKPOINT,
+  INITIAL_SEMESTER_NOTES,
+  SEED_TOPICS,
+} from './data/seedCourses';
+import {
+  buildUpdatedCheckpoint,
+  calculateSemesterProgress,
+  clampCountdownDays,
+} from './utils/studyLogic';
+import { FOCUS_TRACKS, focusAudio, type FocusTrackId } from './utils/focusAudio';
+import { auth } from './firebase';
+import {
+  createSemesterNoteInDb,
+  deleteSemesterNoteInDb,
+  ensureUserProfile,
+  loadSemesterNotes,
+  loadStudyProgress,
+  saveStudyProgress,
+  togglePinSemesterNoteInDb,
+  updateUserPreferences,
+} from './services/userSync';
+import { GoogleLoginGate } from './components/GoogleLoginGate';
+import { Sidebar } from './components/Sidebar';
+import { TopBar } from './components/TopBar';
+import { HomeHub } from './components/HomeHub';
+import { StudyWorkspace } from './components/study/StudyWorkspace';
+import { LensaSoalView } from './components/LensaSoalView';
+import { ChatAiView } from './components/ChatAiView';
+import { CatatanView } from './components/CatatanView';
+
+const STORAGE_KEYS = {
+  DARK: 'umsura_dark_mode',
+  COUNTDOWN: 'umsura_countdown_days',
+  CHECKPOINT: 'umsura_checkpoint',
+  NOTES: 'umsura_notes',
+  MASTERED_CARDS: 'umsura_mastered_cards',
+  CUSTOM_TOPICS: 'umsura_custom_topics',
+} as const;
+
+const ROUTE_TRANSITION = {
+  duration: 1.1,
+  ease: [0.16, 1, 0.3, 1] as const,
+};
+
+function readStorage<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export default function App() {
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const cloudHydratedUidRef = useRef<string | null>(null);
+
+  const [activeNav, setActiveNav] = useState<NavSection>('rangkum');
+  const [modeFilter, setModeFilter] = useState<ModeFilter>('semua');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Theme
+  const [darkMode, setDarkMode] = useState<boolean>(() =>
+    readStorage<boolean>(STORAGE_KEYS.DARK, false)
+  );
+
+  // Editable UAS Countdown
+  const [countdownDays, setCountdownDays] = useState<number>(() =>
+    clampCountdownDays(readStorage<number>(STORAGE_KEYS.COUNTDOWN, 14))
+  );
+
+  // Checkpoint & Notes & Mastered Cards
+  const [checkpoint, setCheckpoint] = useState<CheckpointData>(() =>
+    readStorage<CheckpointData>(STORAGE_KEYS.CHECKPOINT, DEFAULT_CHECKPOINT)
+  );
+  const [notes, setNotes] = useState<SemesterNote[]>(() =>
+    readStorage<SemesterNote[]>(STORAGE_KEYS.NOTES, INITIAL_SEMESTER_NOTES)
+  );
+  const [masteredCardIds, setMasteredCardIds] = useState<string[]>(() =>
+    readStorage<string[]>(STORAGE_KEYS.MASTERED_CARDS, ['fc-sd-1', 'fc-ptr-1'])
+  );
+  const [customTopics, setCustomTopics] = useState<Record<string, StudyTopicData>>(() =>
+    readStorage<Record<string, StudyTopicData>>(STORAGE_KEYS.CUSTOM_TOPICS, {})
+  );
+
+  // Active Study Topic (null = Home Hub)
+  const [activeTopic, setActiveTopic] = useState<StudyTopicData | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
+
+  // Pomodoro Timer (25:00 = 1500s)
+  const [pomodoroSeconds, setPomodoroSeconds] = useState(1500);
+  const [pomodoroRunning, setPomodoroRunning] = useState(false);
+
+  // Musik Fokus state
+  const [musicPlaying, setMusicPlaying] = useState(false);
+  const [activeTrackId, setActiveTrackId] = useState<FocusTrackId>('rain_campus');
+  const [musicVolume, setMusicVolume] = useState(0.35);
+
+  // Listen for Firebase Google Auth state
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Hydrate profile, study progress, and notes from Firestore on sign-in
+  useEffect(() => {
+    if (!user) {
+      cloudHydratedUidRef.current = null;
+      setCloudError(null);
+      setActiveTopic(null);
+      return;
+    }
+
+    let cancelled = false;
+    const syncAccount = async () => {
+      try {
+        setCloudError(null);
+        const [prefs, progress, cloudNotes] = await Promise.all([
+          ensureUserProfile(user, { countdownDays, darkMode }),
+          loadStudyProgress(user.uid),
+          loadSemesterNotes(user.uid),
+        ]);
+        if (cancelled) return;
+
+        setCountdownDays(clampCountdownDays(prefs.countdownDays));
+        setDarkMode(Boolean(prefs.darkMode));
+        if (progress.checkpoint) {
+          setCheckpoint(progress.checkpoint);
+        }
+        if (progress.masteredCardIds) {
+          setMasteredCardIds(progress.masteredCardIds);
+        }
+        setNotes(cloudNotes);
+        cloudHydratedUidRef.current = user.uid;
+      } catch {
+        if (!cancelled) {
+          setCloudError(
+            'Sinkronisasi cloud tertunda. Pastikan akun Google terverifikasi dan koneksi stabil.'
+          );
+        }
+      }
+    };
+
+    void syncAccount();
+    return () => {
+      cancelled = true;
+    };
+    // Intentionally run once per authenticated user UID
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
+
+  // Sync dark mode class on <html>
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.DARK, JSON.stringify(darkMode));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [darkMode]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.COUNTDOWN, JSON.stringify(countdownDays));
+    } catch {
+      // ignore
+    }
+  }, [countdownDays]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.CHECKPOINT, JSON.stringify(checkpoint));
+    } catch {
+      // ignore
+    }
+  }, [checkpoint]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.NOTES, JSON.stringify(notes));
+    } catch {
+      // ignore
+    }
+  }, [notes]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.MASTERED_CARDS, JSON.stringify(masteredCardIds));
+    } catch {
+      // ignore
+    }
+  }, [masteredCardIds]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.CUSTOM_TOPICS, JSON.stringify(customTopics));
+    } catch {
+      // ignore
+    }
+  }, [customTopics]);
+
+  // Pomodoro interval
+  useEffect(() => {
+    if (!pomodoroRunning) return;
+    const timer = window.setInterval(() => {
+      setPomodoroSeconds((prev) => {
+        if (prev <= 1) {
+          setPomodoroRunning(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [pomodoroRunning]);
+
+  // Cleanup Web Audio on unmount
+  useEffect(() => {
+    return () => {
+      focusAudio.stop();
+    };
+  }, []);
+
+  const allTopics = useMemo(
+    () => ({ ...SEED_TOPICS, ...customTopics }),
+    [customTopics]
+  );
+
+  const totalAvailableCards = useMemo(() => {
+    return Object.values(SEED_TOPICS).reduce((sum, t) => sum + t.flashcards.length, 0);
+  }, []);
+
+  const semesterProgress = useMemo(
+    () => calculateSemesterProgress(CORE_COURSES, masteredCardIds, totalAvailableCards),
+    [masteredCardIds, totalAvailableCards]
+  );
+
+  const persistProgress = (nextCheckpoint: CheckpointData, nextMastered: string[]) => {
+    if (!user || cloudHydratedUidRef.current !== user.uid) return;
+    void saveStudyProgress(user.uid, nextCheckpoint, nextMastered).catch(() => {
+      setCloudError('Gagal menyimpan progres sesi ke cloud.');
+    });
+  };
+
+  const handleToggleDarkMode = () => {
+    const next = !darkMode;
+    setDarkMode(next);
+    if (user && cloudHydratedUidRef.current === user.uid) {
+      void updateUserPreferences(user, { darkMode: next }).catch(() => {
+        setCloudError('Gagal menyimpan preferensi tampilan.');
+      });
+    }
+  };
+
+  const handleUpdateCountdown = (days: number) => {
+    const clamped = clampCountdownDays(days);
+    setCountdownDays(clamped);
+    if (user && cloudHydratedUidRef.current === user.uid) {
+      void updateUserPreferences(user, { countdownDays: clamped }).catch(() => {
+        setCloudError('Gagal menyimpan hitung mundur UAS.');
+      });
+    }
+  };
+
+  const openTopic = (topic: StudyTopicData, sectionLabel = 'Ringkasan & Hitungan', pct = 45) => {
+    setActiveNav('rangkum');
+    setActiveTopic(topic);
+    setGenerateError(null);
+    const matchingCourse = CORE_COURSES.find((c) =>
+      topic.courseName.toLowerCase().includes(c.title.toLowerCase())
+    );
+    const nextCheckpoint = buildUpdatedCheckpoint(checkpoint, {
+      courseId: matchingCourse?.id ?? checkpoint.courseId,
+      topicId: topic.id,
+      courseTitle: matchingCourse?.title ?? topic.courseName.split('·')[0].trim(),
+      topicTitle: topic.title,
+      sectionLabel,
+      progressPercent: pct,
+    });
+    setCheckpoint(nextCheckpoint);
+    persistProgress(nextCheckpoint, masteredCardIds);
+  };
+
+  const handleOpenSeedTopic = (topicId: string) => {
+    const found = allTopics[topicId];
+    if (found) {
+      openTopic(found);
+    }
+  };
+
+  const handleStartTopicQuery = async (query: string, attachmentText?: string) => {
+    const normalized = query.trim().toLowerCase();
+    // If no custom attachment is provided and query clearly matches a curated core topic, open it directly
+    if (!attachmentText) {
+      if (normalized === 'gerbang logika' || normalized === 'sistem digital: gerbang logika') {
+        handleOpenSeedTopic('sistem-digital-gerbang-logika');
+        return;
+      }
+      if (normalized === 'kalkulus: turunan' || normalized === 'turunan') {
+        handleOpenSeedTopic('kalkulus-turunan');
+        return;
+      }
+      if (normalized === 'dasar pemrograman: pointer' || normalized === 'pointer c++') {
+        handleOpenSeedTopic('dasar-pemrograman-pointer');
+        return;
+      }
+      if (normalized === 'karnaugh map' || normalized === 'k-map') {
+        handleOpenSeedTopic('karnaugh-map');
+        return;
+      }
+    }
+
+    setIsGenerating(true);
+    setGenerateError(null);
+    try {
+      const modeLabel =
+        modeFilter === 'konsep'
+          ? 'Penjelasan Konsep & Analogi'
+          : modeFilter === 'hitungan_kode'
+          ? 'Hitungan Langkah demi Langkah & Code Tracing'
+          : modeFilter === 'prediksi_uas'
+          ? 'Kisi-Kisi & Soal Prediksi UAS'
+          : undefined;
+
+      const res = await fetch('/api/study/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topicQuery: query,
+          modeFocus: modeLabel,
+          attachmentContext: attachmentText,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Gagal menyiapkan materi belajar.');
+      }
+      const generated = data as StudyTopicData;
+      setCustomTopics((prev) => ({ ...prev, [generated.id]: generated }));
+      openTopic(generated);
+    } catch (err) {
+      setGenerateError(
+        err instanceof Error ? err.message : 'Terjadi kesalahan saat memproses topik.'
+      );
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleResumeCheckpoint = () => {
+    const target = allTopics[checkpoint.topicId] ?? SEED_TOPICS['sistem-digital-gerbang-logika'];
+    openTopic(target, checkpoint.sectionLabel, checkpoint.progressPercent);
+  };
+
+  const handleMarkCardStatus = (cardId: string, mastered: boolean) => {
+    const exists = masteredCardIds.includes(cardId);
+    const nextMastered =
+      mastered && !exists
+        ? [...masteredCardIds, cardId]
+        : !mastered && exists
+        ? masteredCardIds.filter((id) => id !== cardId)
+        : masteredCardIds;
+    setMasteredCardIds(nextMastered);
+
+    const nextCheckpoint = buildUpdatedCheckpoint(checkpoint, {
+      sectionLabel: 'Latihan & Hafalan',
+      progressPercent: Math.max(checkpoint.progressPercent, mastered ? 88 : 76),
+    });
+    setCheckpoint(nextCheckpoint);
+    persistProgress(nextCheckpoint, nextMastered);
+  };
+
+  const handleUpdateCheckpointSection = (sectionLabel: string, pct: number) => {
+    if (checkpoint.sectionLabel === sectionLabel && checkpoint.progressPercent === pct) return;
+    const nextCheckpoint = buildUpdatedCheckpoint(checkpoint, {
+      sectionLabel,
+      progressPercent: pct,
+    });
+    setCheckpoint(nextCheckpoint);
+    persistProgress(nextCheckpoint, masteredCardIds);
+  };
+
+  const handleAddNote = async (newNote: Omit<SemesterNote, 'id' | 'updatedAt'>) => {
+    setCloudError(null);
+    if (user) {
+      try {
+        const created = await createSemesterNoteInDb(user.uid, newNote);
+        setNotes((prev) => [created, ...prev]);
+        return;
+      } catch {
+        setCloudError('Gagal menyimpan catatan baru ke akun Google.');
+        return;
+      }
+    }
+    setNotes((prev) => [
+      {
+        ...newNote,
+        id: `note_${Date.now()}`,
+        updatedAt: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+  };
+
+  const handleTogglePinNote = async (id: string) => {
+    const target = notes.find((n) => n.id === id);
+    if (!target) return;
+    const nextPinned = !target.pinned;
+    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, pinned: nextPinned } : n)));
+    if (user) {
+      try {
+        await togglePinSemesterNoteInDb(user.uid, id, nextPinned);
+      } catch {
+        setCloudError('Gagal memperbarui status sematan catatan.');
+      }
+    }
+  };
+
+  const handleDeleteNote = async (id: string) => {
+    setNotes((prev) => prev.filter((n) => n.id !== id));
+    if (user) {
+      try {
+        await deleteSemesterNoteInDb(user.uid, id);
+      } catch {
+        setCloudError('Gagal menghapus catatan dari cloud.');
+      }
+    }
+  };
+
+  const handleSignOut = async () => {
+    focusAudio.stop();
+    setMusicPlaying(false);
+    setPomodoroRunning(false);
+    setActiveTopic(null);
+    setActiveNav('rangkum');
+    await signOut(auth);
+  };
+
+  const handleToggleMusic = () => {
+    if (musicPlaying) {
+      focusAudio.stop();
+      setMusicPlaying(false);
+    } else {
+      focusAudio.setVolume(musicVolume);
+      const started = focusAudio.start(activeTrackId);
+      setMusicPlaying(started);
+    }
+  };
+
+  const handleNextTrack = () => {
+    const idx = FOCUS_TRACKS.findIndex((t) => t.id === activeTrackId);
+    const nextTrack = FOCUS_TRACKS[(idx + 1) % FOCUS_TRACKS.length];
+    setActiveTrackId(nextTrack.id);
+    if (musicPlaying) {
+      focusAudio.setVolume(musicVolume);
+      focusAudio.start(nextTrack.id);
+    }
+  };
+
+  const handleVolumeChange = (val: number) => {
+    setMusicVolume(val);
+    focusAudio.setVolume(val);
+  };
+
+  const handleSelectNav = (nav: NavSection) => {
+    if (nav === 'rangkum' && activeNav === 'rangkum') {
+      setActiveTopic(null);
+    }
+    setActiveNav(nav);
+  };
+
+  const renderMainContent = () => {
+    if (activeNav === 'lensa') {
+      return (
+        <motion.div
+          key="view-lensa"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={ROUTE_TRANSITION}
+        >
+          <LensaSoalView />
+        </motion.div>
+      );
+    }
+
+    if (activeNav === 'chat') {
+      return (
+        <motion.div
+          key="view-chat"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={ROUTE_TRANSITION}
+        >
+          <ChatAiView />
+        </motion.div>
+      );
+    }
+
+    if (activeNav === 'catatan') {
+      return (
+        <motion.div
+          key="view-catatan"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={ROUTE_TRANSITION}
+        >
+          <CatatanView
+            notes={notes}
+            onAddNote={handleAddNote}
+            onTogglePin={handleTogglePinNote}
+            onDeleteNote={handleDeleteNote}
+            syncError={cloudError}
+          />
+        </motion.div>
+      );
+    }
+
+    if (activeTopic) {
+      return (
+        <motion.div
+          key={`view-study-${activeTopic.id}`}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={ROUTE_TRANSITION}
+        >
+          <StudyWorkspace
+            topic={activeTopic}
+            modeFilter={modeFilter}
+            masteredCardIds={masteredCardIds}
+            onBackHome={() => setActiveTopic(null)}
+            onUpdateCheckpointSection={handleUpdateCheckpointSection}
+            onMarkCardStatus={handleMarkCardStatus}
+          />
+        </motion.div>
+      );
+    }
+
+    return (
+      <motion.div
+        key="view-home"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -6 }}
+        transition={ROUTE_TRANSITION}
+      >
+        <HomeHub
+          courses={CORE_COURSES}
+          checkpoint={checkpoint}
+          isGenerating={isGenerating}
+          errorMessage={generateError}
+          onStartTopicQuery={handleStartTopicQuery}
+          onOpenSeedTopic={handleOpenSeedTopic}
+          onResumeCheckpoint={handleResumeCheckpoint}
+        />
+      </motion.div>
+    );
+  };
+
+  if (!authReady) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#F8FAFC] dark:bg-[#0E1116] text-[#0F172A] dark:text-[#F1F5F9] p-6">
+          <Loader2 className="w-6 h-6 animate-spin text-[#0F6B4E] dark:text-[#10B981]" />
+          <p className="text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
+            Memeriksa sesi akun Google...
+          </p>
+        </div>
+      </MotionConfig>
+    );
+  }
+
+  if (!user) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <GoogleLoginGate darkMode={darkMode} onToggleDarkMode={handleToggleDarkMode} />
+      </MotionConfig>
+    );
+  }
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen flex bg-[#F8FAFC] dark:bg-[#0E1116] text-[#0F172A] dark:text-[#F1F5F9]">
+        <Sidebar
+          activeNav={activeNav}
+          onSelectNav={handleSelectNav}
+          countdownDays={countdownDays}
+          onUpdateCountdown={handleUpdateCountdown}
+          semesterProgress={semesterProgress}
+          musicPlaying={musicPlaying}
+          activeTrackId={activeTrackId}
+          musicVolume={musicVolume}
+          onToggleMusic={handleToggleMusic}
+          onNextTrack={handleNextTrack}
+          onVolumeChange={handleVolumeChange}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+        />
+
+        <div className="flex-1 min-w-0 flex flex-col">
+          <TopBar
+            modeFilter={modeFilter}
+            onSelectModeFilter={setModeFilter}
+            pomodoroSeconds={pomodoroSeconds}
+            pomodoroRunning={pomodoroRunning}
+            onTogglePomodoro={() => setPomodoroRunning((r) => !r)}
+            onResetPomodoro={() => {
+              setPomodoroRunning(false);
+              setPomodoroSeconds(1500);
+            }}
+            darkMode={darkMode}
+            onToggleDarkMode={handleToggleDarkMode}
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            userDisplayName={user.displayName}
+            userPhotoUrl={user.photoURL}
+            onSignOut={handleSignOut}
+          />
+
+          <main className="flex-1">
+            {cloudError && activeNav !== 'catatan' && (
+              <div className="mx-auto max-w-5xl px-4 pt-4 lg:px-8">
+                <div
+                  role="alert"
+                  className="rounded-xl border border-amber-200 dark:border-amber-900/50 bg-[#FEF9EC] dark:bg-[#C6922C]/15 px-4 py-2 text-xs text-[#9A6E18] dark:text-[#E3B341]"
+                >
+                  {cloudError}
+                </div>
+              </div>
+            )}
+            <AnimatePresence mode="wait">{renderMainContent()}</AnimatePresence>
+          </main>
+        </div>
+      </div>
+    </MotionConfig>
+  );
+}

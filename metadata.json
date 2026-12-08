@@ -1,0 +1,6 @@
+{
+  "name": "Ruang Belajar Kuliah — Informatika UMSURA",
+  "description": "Aplikasi belajar modern untuk mahasiswa Teknik Informatika Universitas Muhammadiyah Surabaya (UMSURA) dengan Rangkum Materi, Lensa Soal, Chat AI, Peta Konsep, Prediksi UAS, dan Code & Trace Studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

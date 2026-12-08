@@ -1,0 +1,88 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@import "katex/dist/katex.min.css";
+
+:root {
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --border-hairline: #E2E8F0;
+  --accent-umsura: #0F6B4E;
+  --accent-umsura-hover: #0B533C;
+  --accent-gold: #C6922C;
+  --accent-gold-tint: #FEF9EC;
+  --code-surface: #111827;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+}
+
+.dark {
+  --bg-canvas: #0E1116;
+  --bg-surface: #161B22;
+  --border-hairline: #262F3D;
+  --accent-umsura: #10B981;
+  --accent-umsura-hover: #059669;
+  --accent-gold: #E3B341;
+  --accent-gold-tint: rgba(198, 146, 44, 0.14);
+  --code-surface: #111827;
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+}
+
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.68;
+    color: var(--text-primary);
+    background-color: var(--bg-canvas);
+  }
+
+  code, pre, .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.04);
+}
+
+.dark .surface-card {
+  box-shadow: 0 4px 24px -4px rgba(0, 0, 0, 0.35);
+}
+
+/* KaTeX optical refinement for Light & Dark modes */
+.katex {
+  font-size: 1.04em;
+}
+
+.dark .katex {
+  color: #E2E8F0;
+}
+
+.katex-display {
+  margin: 0.5rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+
+/* 3D Flashcard flip helpers */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}

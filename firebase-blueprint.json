@@ -1,0 +1,136 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna terautentikasi Google untuk Ruang Belajar Kuliah UMSURA.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "countdownDays": {
+          "type": "integer"
+        },
+        "darkMode": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "countdownDays", "darkMode", "createdAt", "updatedAt"]
+    },
+    "StudyProgress": {
+      "title": "StudyProgress",
+      "description": "Checkpoint sesi belajar terakhir dan daftar kartu hafalan yang dikuasai.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "topicId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "courseTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "topicTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sectionLabel": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "progressPercent": {
+          "type": "integer"
+        },
+        "masteredCardIds": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "courseId", "topicId", "courseTitle", "topicTitle", "sectionLabel", "progressPercent", "masteredCardIds", "updatedAt"]
+    },
+    "SemesterNote": {
+      "title": "SemesterNote",
+      "description": "Catatan kuliah pribadi mahasiswa per mata kuliah.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "course": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "title", "course", "content", "pinned", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil dan preferensi pribadi mahasiswa (countdown UAS, mode gelap)."
+    },
+    "/users/{userId}/progress/{progressId}": {
+      "schema": { "$ref": "#/entities/StudyProgress" },
+      "description": "Progres belajar terakhir (Lanjutkan Belajar) dan kartu hafalan yang dikuasai."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/SemesterNote" },
+      "description": "Catatan Semester 1 pribadi mahasiswa."
+    }
+  }
+}
