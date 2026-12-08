@@ -25,15 +25,17 @@ const FILTER_OPTIONS: Array<{ id: ModeFilter; label: string }> = [
   { id: 'prediksi_uas', label: 'Prediksi UAS' },
 ];
 
-const GLIDE_TRANSITION = {
+const POMODORO_TOTAL_SECONDS = 1500;
+
+const PILL_TRANSITION = {
   type: 'tween' as const,
-  duration: 1.0,
+  duration: 0.28,
   ease: [0.16, 1, 0.3, 1] as const,
 };
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'IZ';
+  if (parts.length === 0) return 'MI';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
@@ -53,27 +55,31 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSignOut,
 }) => {
   const [avatarFailed, setAvatarFailed] = useState(false);
-  const displayName = (userDisplayName || 'Izzam').trim();
-  const firstWord = displayName.split(/\s+/)[0] || 'Izzam';
+  const displayName = (userDisplayName || 'Mahasiswa').trim();
+  const firstWord = displayName.split(/\s+/)[0] || 'Mahasiswa';
   const initials = getInitials(displayName);
+  const pomodoroRatio = Math.min(
+    1,
+    Math.max(0, pomodoroSeconds / POMODORO_TOTAL_SECONDS)
+  );
 
   return (
-    <header className="sticky top-0 z-20 h-14 border-b border-[#E2E8F0] dark:border-[#262F3D] bg-[#FFFFFF]/95 dark:bg-[#161B22]/95 backdrop-blur-sm px-4 lg:px-8 flex items-center justify-between gap-4">
-      <div className="flex items-center gap-3 min-w-0">
+    <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-hairline bg-surface/90 px-4 backdrop-blur-md lg:px-8">
+      <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Buka menu samping"
-          className="lg:hidden rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] p-2 text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-slate-800 shrink-0"
+          className="shrink-0 rounded-lg border border-hairline p-2 text-ink transition-colors hover:bg-subtle lg:hidden"
         >
-          <Menu className="w-4 h-4" />
+          <Menu className="h-4 w-4" />
         </button>
 
-        {/* Quick Mode Filter Pills */}
+        {/* Quick mode filter */}
         <div
           role="group"
           aria-label="Filter fokus belajar"
-          className="hidden sm:flex items-center gap-1 rounded-lg bg-[#F8FAFC] dark:bg-[#0E1116] p-1 border border-[#E2E8F0] dark:border-[#262F3D]"
+          className="hidden items-center gap-1 rounded-xl border border-hairline bg-subtle p-1 sm:flex"
         >
           {FILTER_OPTIONS.map((opt) => {
             const active = modeFilter === opt.id;
@@ -82,17 +88,16 @@ export const TopBar: React.FC<TopBarProps> = ({
                 key={opt.id}
                 type="button"
                 onClick={() => onSelectModeFilter(active ? 'semua' : opt.id)}
-                className={`relative rounded-md px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'text-[#0F172A] dark:text-[#F1F5F9]'
-                    : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                aria-pressed={active}
+                className={`relative shrink-0 whitespace-nowrap rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                  active ? 'text-ink' : 'text-muted hover:text-ink'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="topFilterPill"
-                    transition={GLIDE_TRANSITION}
-                    className="absolute inset-0 rounded-md bg-white dark:bg-[#1E2633] shadow-xs border border-[#E2E8F0] dark:border-[#334155]"
+                    transition={PILL_TRANSITION}
+                    className="absolute inset-0 rounded-lg border border-hairline bg-surface shadow-xs"
                     aria-hidden="true"
                   />
                 )}
@@ -103,53 +108,61 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </div>
 
-      {/* Right Utilities: Pomodoro Pill + Dark Mode Toggle + User Identity */}
-      <div className="flex items-center gap-2.5 shrink-0">
-        {/* Interactive Fokus 25:00 Pomodoro Pill */}
-        <div className="inline-flex items-center rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] p-0.5">
+      <div className="flex shrink-0 items-center gap-2.5">
+        {/* Pomodoro */}
+        <div className="relative inline-flex items-center overflow-hidden rounded-xl border border-hairline bg-subtle p-0.5">
           <button
             type="button"
             onClick={onTogglePomodoro}
             aria-label={pomodoroRunning ? 'Jeda timer Pomodoro' : 'Mulai timer Pomodoro'}
-            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-white dark:hover:bg-[#161B22] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:bg-surface"
           >
-            <Timer className="w-3.5 h-3.5 text-[#0F6B4E] dark:text-[#10B981]" />
-            <span>Fokus</span>
-            <span className="font-mono font-semibold tabular-nums text-[#0F6B4E] dark:text-[#6EE7B7]">
+            <Timer className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            <span className="hidden sm:inline">Fokus</span>
+            <span className="font-mono font-semibold tabular-nums text-accent">
               {formatTimerMMSS(pomodoroSeconds)}
             </span>
             {pomodoroRunning ? (
-              <Pause className="w-3 h-3 text-[#475569] dark:text-[#94A3B8]" />
+              <Pause className="h-3 w-3 text-muted" aria-hidden="true" />
             ) : (
-              <Play className="w-3 h-3 text-[#475569] dark:text-[#94A3B8]" />
+              <Play className="h-3 w-3 text-muted" aria-hidden="true" />
             )}
           </button>
           <button
             type="button"
             onClick={onResetPomodoro}
             aria-label="Reset timer Pomodoro ke 25 menit"
-            className="rounded-md p-1.5 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-white dark:hover:bg-[#161B22] transition-colors"
             title="Reset 25:00"
+            className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface hover:text-ink"
           >
-            <RotateCcw className="w-3 h-3" />
+            <RotateCcw className="h-3 w-3" />
           </button>
+          <span
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-inset"
+            aria-hidden="true"
+          >
+            <span
+              className="block h-full bg-accent transition-[width] duration-500"
+              style={{ width: `${pomodoroRatio * 100}%` }}
+            />
+          </span>
         </div>
 
-        {/* Low-Glare Dark Mode Toggle */}
+        {/* Theme */}
         <button
           type="button"
           onClick={onToggleDarkMode}
           aria-label={darkMode ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap Rendah Silau'}
           title={darkMode ? 'Mode Terang' : 'Mode Gelap Rendah Silau'}
-          className="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#0E1116] p-2 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:border-[#0F6B4E] transition-colors shrink-0"
+          className="inline-flex shrink-0 items-center justify-center rounded-xl border border-hairline bg-surface p-2 text-muted transition-colors hover:border-accent hover:text-ink"
         >
-          {darkMode ? <Sun className="w-4 h-4 text-[#E3B341]" /> : <Moon className="w-4 h-4" />}
+          {darkMode ? <Sun className="h-4 w-4 text-gold" /> : <Moon className="h-4 w-4" />}
         </button>
 
-        {/* Google User Badge & Sign Out */}
-        <div className="flex items-center gap-2 pl-2 border-l border-[#E2E8F0] dark:border-[#262F3D] shrink-0">
+        {/* Identity */}
+        <div className="flex shrink-0 items-center gap-2 border-l border-hairline pl-2">
           <div
-            className="hidden md:flex items-center gap-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] whitespace-nowrap"
+            className="hidden items-center gap-2 whitespace-nowrap text-xs font-medium text-ink md:flex"
             title={displayName}
           >
             {userPhotoUrl && !avatarFailed ? (
@@ -158,14 +171,14 @@ export const TopBar: React.FC<TopBarProps> = ({
                 alt={displayName}
                 referrerPolicy="no-referrer"
                 onError={() => setAvatarFailed(true)}
-                className="h-6 w-6 rounded-md object-cover border border-[#E2E8F0] dark:border-[#262F3D]"
+                className="h-6 w-6 rounded-md border border-hairline object-cover"
               />
             ) : (
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#0F6B4E] text-[11px] font-bold text-white">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-accent text-[11px] font-bold text-white">
                 {initials}
               </span>
             )}
-            <span className="max-w-[140px] truncate">{firstWord} · Semester 1</span>
+            <span className="max-w-[140px] truncate">{firstWord}</span>
           </div>
 
           {onSignOut && (
@@ -174,9 +187,9 @@ export const TopBar: React.FC<TopBarProps> = ({
               onClick={onSignOut}
               aria-label="Keluar dari akun Google"
               title="Keluar"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#0E1116] px-2.5 py-1.5 text-xs font-medium text-[#475569] dark:text-[#94A3B8] hover:text-red-600 dark:hover:text-red-400 hover:border-red-200 dark:hover:border-red-900/50 transition-colors shrink-0"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-hairline bg-surface px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:border-danger/40 hover:text-danger"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Keluar</span>
             </button>
           )}

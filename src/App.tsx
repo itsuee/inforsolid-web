@@ -711,12 +711,12 @@ export default function App() {
             onSignOut={handleSignOut}
           />
 
-          <main className="flex-1">
+          <main id="main-content" className="flex-1 min-w-0">
             {cloudError && activeNav !== 'catatan' && (
               <div className="mx-auto max-w-5xl px-4 pt-4 lg:px-8">
                 <div
                   role="alert"
-                  className="rounded-xl border border-amber-200 dark:border-amber-900/50 bg-[#FEF9EC] dark:bg-[#C6922C]/15 px-4 py-2 text-xs text-[#9A6E18] dark:text-[#E3B341]"
+                  className="rounded-xl border border-gold/30 bg-gold-tint px-4 py-2 text-xs font-medium text-gold"
                 >
                   {cloudError}
                 </div>

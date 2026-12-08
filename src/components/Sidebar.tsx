@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   BookOpen,
+  CalendarClock,
   Camera,
   Check,
   Edit3,
@@ -15,7 +16,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import type { NavSection } from '../types/study';
+import type { NavSection, SemesterProgress } from '../types/study';
 import { formatCountdownLabel } from '../utils/studyLogic';
 import { FOCUS_TRACKS, type FocusTrackId } from '../utils/focusAudio';
 
@@ -24,12 +25,7 @@ interface SidebarProps {
   onSelectNav: (nav: NavSection) => void;
   countdownDays: number;
   onUpdateCountdown: (days: number) => void;
-  semesterProgress: {
-    completedTopics: number;
-    totalTopics: number;
-    overallPercent: number;
-    projectedGpa: string;
-  };
+  semesterProgress: SemesterProgress;
   musicPlaying: boolean;
   activeTrackId: FocusTrackId;
   musicVolume: number;
@@ -47,9 +43,9 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: React.FC<{ classNa
   { id: 'catatan', label: 'Catatan Semester', icon: NotebookPen },
 ];
 
-const SMOOTH_TRANSITION = {
+const PILL_TRANSITION = {
   type: 'tween' as const,
-  duration: 1.0,
+  duration: 0.3,
   ease: [0.16, 1, 0.3, 1] as const,
 };
 
@@ -73,6 +69,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const currentTrack = FOCUS_TRACKS.find((t) => t.id === activeTrackId) ?? FOCUS_TRACKS[0];
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen, onCloseMobile]);
+
   const handleSaveDays = (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = parseInt(draftDays, 10);
@@ -83,29 +88,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[#FFFFFF] dark:bg-[#161B22] border-r border-[#E2E8F0] dark:border-[#262F3D] px-4 py-5 select-none">
-      <div>
-        {/* Academic Identity Header */}
-        <div className="flex items-start justify-between gap-2 mb-4">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[#0F172A] dark:text-[#E2E8F0] whitespace-nowrap">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#0F6B4E] dark:bg-[#10B981]" aria-hidden="true" />
-            INFORMATIKA · UMSURA
+    <div className="flex h-full flex-col justify-between gap-6 border-r border-hairline bg-surface px-5 py-6 select-none">
+      <div className="min-h-0 space-y-5 overflow-y-auto">
+        {/* Brand */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-[13px] font-extrabold tracking-tight text-white shadow-xs">
+              RB
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-[15px] font-bold leading-tight tracking-tight text-ink">
+                Ruang Belajar
+              </h1>
+              <p className="mt-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-faint">
+                Informatika · UMSURA
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onCloseMobile}
-            className="lg:hidden p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="rounded-lg p-1.5 text-muted transition-colors hover:bg-subtle hover:text-ink lg:hidden"
             aria-label="Tutup menu navigasi"
           >
-            <X className="w-4 h-4" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        <h1 className="text-[18px] font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9] leading-snug mb-3">
-          Ruang Belajar Kuliah
-        </h1>
-
-        {/* Editable UAS Countdown Badge */}
+        {/* UAS countdown */}
         {!editingCountdown ? (
           <button
             type="button"
@@ -113,13 +123,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
               setDraftDays(String(countdownDays));
               setEditingCountdown(true);
             }}
-            className="group w-full flex items-center justify-between gap-2 rounded-lg border border-[#C6922C]/30 bg-[#FEF9EC] dark:bg-[#C6922C]/15 px-3 py-2 text-left transition-colors hover:border-[#C6922C]/60"
+            className="group flex w-full items-center justify-between gap-2 rounded-xl border border-gold/25 bg-gold-tint px-3 py-2.5 text-left transition-colors hover:border-gold/50"
             title="Klik untuk ubah hitungan hari UAS"
           >
-            <span className="font-mono text-xs font-semibold text-[#9A6E18] dark:text-[#E3B341] tabular-nums whitespace-nowrap">
-              {formatCountdownLabel(countdownDays)}
+            <span className="flex min-w-0 items-center gap-2">
+              <CalendarClock className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+              <span className="truncate font-mono text-xs font-semibold tabular-nums text-gold">
+                {formatCountdownLabel(countdownDays)}
+              </span>
             </span>
-            <Edit3 className="w-3.5 h-3.5 text-[#C6922C] opacity-70 group-hover:opacity-100 shrink-0" />
+            <Edit3 className="h-3.5 w-3.5 shrink-0 text-gold opacity-60 transition-opacity group-hover:opacity-100" />
           </button>
         ) : (
           <form onSubmit={handleSaveDays} className="flex items-center gap-1.5">
@@ -133,21 +146,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
               max={365}
               value={draftDays}
               onChange={(e) => setDraftDays(e.target.value)}
-              className="w-full rounded-lg border border-[#0F6B4E] bg-white dark:bg-[#0E1116] px-2.5 py-1.5 font-mono text-xs text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none"
+              className="w-full rounded-lg border border-accent bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:outline-none"
               autoFocus
             />
             <button
               type="submit"
-              className="rounded-lg bg-[#0F6B4E] p-1.5 text-white hover:bg-[#0B533C]"
+              className="rounded-lg bg-accent p-1.5 text-white transition-colors hover:bg-accent-hover"
               aria-label="Simpan hitung mundur UAS"
             >
-              <Check className="w-3.5 h-3.5" />
+              <Check className="h-3.5 w-3.5" />
             </button>
           </form>
         )}
 
-        {/* Primary Vertical Navigation */}
-        <nav aria-label="Navigasi utama" className="mt-6 space-y-1">
+        {/* Navigation */}
+        <nav aria-label="Navigasi utama" className="space-y-1">
+          <p className="eyebrow px-3 pb-1">Menu Belajar</p>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeNav === item.id;
@@ -159,64 +173,59 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onSelectNav(item.id);
                   onCloseMobile();
                 }}
-                className={`relative w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors whitespace-nowrap ${
-                  isActive
-                    ? 'text-[#0F6B4E] dark:text-[#6EE7B7]'
-                    : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-colors ${
+                  isActive ? 'text-accent' : 'text-muted hover:text-ink'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="sidebarActivePill"
-                    transition={SMOOTH_TRANSITION}
-                    className="absolute inset-0 rounded-lg bg-[#0F6B4E]/8 dark:bg-[#10B981]/14 border border-[#0F6B4E]/20 dark:border-[#10B981]/25"
+                    transition={PILL_TRANSITION}
+                    className="absolute inset-0 rounded-xl bg-accent-soft ring-1 ring-inset ring-accent/15"
                     aria-hidden="true"
                   />
                 )}
-                <Icon className="relative z-10 w-4 h-4 shrink-0" />
-                <span className="relative z-10">{item.label}</span>
+                <Icon className="relative z-10 h-4 w-4 shrink-0" />
+                <span className="relative z-10 truncate">{item.label}</span>
               </button>
             );
           })}
         </nav>
       </div>
 
-      {/* Bottom Utilities: Musik Fokus + Target Semester 1 */}
-      <div className="space-y-3 pt-4 border-t border-[#E2E8F0] dark:border-[#262F3D]">
-        {/* Musik Fokus Compact Widget */}
-        <div className="rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] p-3">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Headphones className="w-3.5 h-3.5 text-[#0F6B4E] dark:text-[#10B981] shrink-0" />
-              <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
-                Musik Fokus
-              </span>
+      {/* Bottom utilities */}
+      <div className="space-y-3 border-t border-hairline pt-4">
+        {/* Focus music */}
+        <div className="rounded-xl border border-hairline bg-subtle p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Headphones className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+              <span className="truncate text-xs font-semibold text-ink">Musik Fokus</span>
             </div>
-            <span className="font-mono text-[11px] text-[#475569] dark:text-[#94A3B8] shrink-0">
+            <span className="shrink-0 font-mono text-[10.5px] text-faint">
               {currentTrack.bpmLabel}
             </span>
           </div>
-          <p className="text-xs text-[#475569] dark:text-[#94A3B8] truncate mb-2.5">
-            {currentTrack.title}
-          </p>
+          <p className="mb-2.5 truncate text-[11.5px] text-muted">{currentTrack.title}</p>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onToggleMusic}
               aria-label={musicPlaying ? 'Jeda musik fokus' : 'Putar musik fokus'}
-              className={`inline-flex items-center justify-center rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
                 musicPlaying
-                  ? 'bg-[#0F6B4E] text-white hover:bg-[#0B533C]'
-                  : 'bg-white dark:bg-[#161B22] border border-[#E2E8F0] dark:border-[#262F3D] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F6B4E]'
+                  ? 'bg-accent text-white hover:bg-accent-hover'
+                  : 'border border-hairline bg-surface text-ink hover:border-accent'
               }`}
             >
               {musicPlaying ? (
                 <>
-                  <Pause className="w-3.5 h-3.5 mr-1" /> Jeda
+                  <Pause className="h-3 w-3" /> Jeda
                 </>
               ) : (
                 <>
-                  <Play className="w-3.5 h-3.5 mr-1" /> Putar
+                  <Play className="h-3 w-3" /> Putar
                 </>
               )}
             </button>
@@ -224,13 +233,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={onNextTrack}
               aria-label="Ganti trek musik fokus"
-              className="rounded-md border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#161B22] p-1.5 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] shrink-0"
               title="Ganti suasana audio"
+              className="shrink-0 rounded-md border border-hairline bg-surface p-1.5 text-muted transition-colors hover:text-ink"
             >
-              <SkipForward className="w-3.5 h-3.5" />
+              <SkipForward className="h-3 w-3" />
             </button>
-            <div className="flex items-center gap-1 flex-1 min-w-0">
-              <Volume2 className="w-3.5 h-3.5 text-[#475569] dark:text-[#94A3B8] shrink-0" />
+            <div className="flex min-w-0 flex-1 items-center gap-1">
+              <Volume2 className="h-3 w-3 shrink-0 text-faint" aria-hidden="true" />
               <input
                 type="range"
                 min={0}
@@ -238,37 +247,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 value={Math.round(musicVolume * 100)}
                 onChange={(e) => onVolumeChange(Number(e.target.value) / 100)}
                 aria-label="Volume musik fokus"
-                className="w-full accent-[#0F6B4E] h-1 cursor-pointer"
+                className="h-1 w-full cursor-pointer accent-accent"
               />
             </div>
           </div>
         </div>
 
-        {/* Target Semester 1 Progress Card */}
-        <div className="rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#0E1116] p-3">
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <div className="flex items-center gap-1.5">
-              <Target className="w-3.5 h-3.5 text-[#0F6B4E] dark:text-[#10B981]" />
-              <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                Target Semester 1
-              </span>
-            </div>
-            <span className="font-mono text-xs font-semibold text-[#0F6B4E] dark:text-[#6EE7B7] tabular-nums">
+        {/* Real semester progress */}
+        <div className="rounded-xl border border-hairline bg-surface p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <Target className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              Progres Semester
+            </span>
+            <span className="font-mono text-sm font-bold tabular-nums text-accent">
               {semesterProgress.overallPercent}%
             </span>
           </div>
-          <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-2">
+          <div
+            className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-inset"
+            role="progressbar"
+            aria-valuenow={semesterProgress.overallPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Progres penguasaan materi semester"
+          >
             <div
-              className="h-full rounded-full bg-[#0F6B4E] dark:bg-[#10B981] transition-all duration-700"
+              className="h-full rounded-full bg-accent transition-[width] duration-500"
               style={{ width: `${semesterProgress.overallPercent}%` }}
             />
           </div>
-          <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-[#94A3B8] font-mono tabular-nums">
-            <span>
-              {semesterProgress.completedTopics}/{semesterProgress.totalTopics} Topik
-            </span>
-            <span>Est. IPK {semesterProgress.projectedGpa}</span>
-          </div>
+          <p className="mt-2 font-mono text-[10.5px] tabular-nums text-faint">
+            {semesterProgress.masteredCards}/{semesterProgress.totalCards} kartu dikuasai
+          </p>
         </div>
       </div>
     </div>
@@ -276,20 +287,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop 240px Fixed Sidebar */}
-      <aside className="hidden lg:block w-[240px] shrink-0 h-screen sticky top-0 z-30">
+      <aside className="sticky top-0 z-30 hidden h-screen w-[248px] shrink-0 lg:block">
         {sidebarContent}
       </aside>
 
-      {/* Mobile Collapsible Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/40 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-slate-950/45 backdrop-blur-[2px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <div className="relative w-[260px] max-w-[85vw] h-full z-10 shadow-xl">
+          <div className="relative z-10 h-full w-[268px] max-w-[85vw] shadow-pop">
             {sidebarContent}
           </div>
         </div>
