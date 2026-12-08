@@ -171,7 +171,7 @@ export const LatihanHafalanTab: React.FC<LatihanHafalanTabProps> = ({
             <button
               type="button"
               onClick={() => handleCardDecision(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent-solid px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-solid-hover"
             >
               <Check className="h-4 w-4" aria-hidden="true" />
               <span>Sudah Paham</span>

@@ -94,8 +94,10 @@ export function computeTopicProgress(
 ): number {
   const { totalCards, masteredCards } = countTopicCards(topic, new Set(masteredCardIds));
   const cardRatio = totalCards > 0 ? masteredCards / totalCards : 0;
-  const hasQuiz = Boolean(quiz && quiz.total > 0);
-  const quizRatio = hasQuiz ? Math.min(1, Math.max(0, quiz.correct / quiz.total)) : 0;
+  const quizCorrect = quiz?.correct ?? 0;
+  const quizTotal = quiz?.total ?? 0;
+  const hasQuiz = quizTotal > 0;
+  const quizRatio = hasQuiz ? Math.min(1, Math.max(0, quizCorrect / quizTotal)) : 0;
 
   if (hasQuiz && totalCards > 0) {
     return Math.round((cardRatio * 0.6 + quizRatio * 0.4) * 100);

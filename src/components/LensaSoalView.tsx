@@ -103,10 +103,10 @@ export const LensaSoalView: React.FC = () => {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 lg:px-8 space-y-6">
       <div>
-        <p className="text-xs font-medium text-[#475569] dark:text-[#94A3B8] mb-1">
+        <p className="text-xs font-medium text-muted mb-1">
           Lensa Soal · Pemecah Soal Foto & Teks
         </p>
-        <h2 className="text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+        <h2 className="text-2xl font-bold text-ink">
           Analisa Soal Matematika, Logika & Kode
         </h2>
       </div>
@@ -115,7 +115,7 @@ export const LensaSoalView: React.FC = () => {
         {/* Input Form */}
         <form onSubmit={handleSolve} className="lg:col-span-5 surface-card rounded-2xl p-5 space-y-4">
           <div className="space-y-2">
-            <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] block">
+            <span className="text-xs font-semibold text-ink block">
               1. Foto / Tangkapan Layar Soal (Opsional)
             </span>
             <input
@@ -129,18 +129,18 @@ export const LensaSoalView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="w-full rounded-xl border border-dashed border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0E1116] px-4 py-7 flex flex-col items-center justify-center gap-2 text-center hover:border-[#0F6B4E] transition-colors"
+                className="w-full rounded-xl border border-dashed border-strong bg-subtle px-4 py-7 flex flex-col items-center justify-center gap-2 text-center hover:border-accent transition-colors"
               >
-                <Upload className="w-5 h-5 text-[#0F6B4E] dark:text-[#10B981]" />
-                <span className="text-sm font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                <Upload className="w-5 h-5 text-accent" />
+                <span className="text-sm font-medium text-ink">
                   Pilih gambar soal (PNG, JPG, WEBP)
                 </span>
-                <span className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                <span className="text-xs text-muted">
                   Cocok untuk foto papan tulis, PDF tugas, atau K-Map
                 </span>
               </button>
             ) : (
-              <div className="relative rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] overflow-hidden bg-slate-900">
+              <div className="relative rounded-xl border border-hairline overflow-hidden bg-slate-900">
                 <img
                   src={imagePreview}
                   alt="Pratinjau foto soal yang diunggah"
@@ -165,7 +165,7 @@ export const LensaSoalView: React.FC = () => {
           <div className="space-y-2">
             <label
               htmlFor="lensa-text-input"
-              className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] block"
+              className="text-xs font-semibold text-ink block"
             >
               2. Atau Ketik / Tempel Teks Soal
             </label>
@@ -175,7 +175,7 @@ export const LensaSoalView: React.FC = () => {
               value={questionText}
               onChange={(e) => setQuestionText(e.target.value)}
               placeholder="Contoh: Hitung turunan dari f(x) = (3x^2 - 1)^4 atau tempel potongan kode C++..."
-              className="w-full rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] p-3 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#0F6B4E] focus:outline-none"
+              className="w-full rounded-xl border border-hairline bg-subtle p-3 text-sm text-ink focus:border-accent focus:outline-none"
             />
           </div>
 
@@ -185,7 +185,7 @@ export const LensaSoalView: React.FC = () => {
                 key={sample.label}
                 type="button"
                 onClick={() => setQuestionText(sample.text)}
-                className="rounded-md border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] px-2.5 py-1 text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] hover:text-[#0F6B4E] hover:border-[#0F6B4E]"
+                className="rounded-md border border-hairline bg-subtle px-2.5 py-1 text-[11px] font-medium text-muted hover:text-accent hover:border-accent"
               >
                 {sample.label}
               </button>
@@ -204,7 +204,7 @@ export const LensaSoalView: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0F6B4E] hover:bg-[#0B533C] disabled:opacity-50 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-accent-solid hover:bg-accent-solid-hover disabled:opacity-50 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
           >
             {loading ? (
               <>
@@ -232,39 +232,39 @@ export const LensaSoalView: React.FC = () => {
                 transition={{ duration: 1.0, ease: [0.16, 1, 0.3, 1] }}
                 className="surface-card rounded-2xl p-6 space-y-5"
               >
-                <div className="border-b border-[#E2E8F0] dark:border-[#262F3D] pb-4">
-                  <p className="text-xs font-semibold text-[#0F6B4E] dark:text-[#6EE7B7] mb-1">
+                <div className="border-b border-hairline pb-4">
+                  <p className="text-xs font-semibold text-accent-emphasis mb-1">
                     {solution.detectedTopic}
                   </p>
-                  <p className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                  <p className="text-base font-bold text-ink">
                     {solution.problemSummary}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                  <div className="rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] p-3.5">
-                    <p className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
+                  <div className="rounded-xl border border-hairline bg-subtle p-3.5">
+                    <p className="text-xs font-semibold text-muted mb-1.5">
                       Diketahui
                     </p>
-                    <ul className="space-y-1 text-[#0F172A] dark:text-[#F1F5F9]">
+                    <ul className="space-y-1 text-ink">
                       {solution.diketahui.map((d, idx) => (
                         <li key={idx}>• {d}</li>
                       ))}
                     </ul>
                   </div>
-                  <div className="rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] p-3.5">
-                    <p className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
+                  <div className="rounded-xl border border-hairline bg-subtle p-3.5">
+                    <p className="text-xs font-semibold text-muted mb-1.5">
                       Ditanya
                     </p>
-                    <p className="text-[#0F172A] dark:text-[#F1F5F9]">{solution.ditanya}</p>
+                    <p className="text-ink">{solution.ditanya}</p>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] p-4 space-y-2">
-                  <p className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                <div className="rounded-xl border border-hairline bg-subtle p-4 space-y-2">
+                  <p className="text-xs font-semibold text-muted">
                     Rumus / Hukum yang Dipakai
                   </p>
-                  <p className="text-sm font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                  <p className="text-sm font-medium text-ink">
                     {solution.rumusDipakai}
                   </p>
                   {solution.rumusLatex && (
@@ -275,40 +275,40 @@ export const LensaSoalView: React.FC = () => {
                 </div>
 
                 <div className="space-y-3">
-                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                  <h3 className="text-sm font-bold text-ink">
                     Cara Hitung Langkah demi Langkah
                   </h3>
                   {solution.langkah.map((step) => (
                     <div
                       key={step.stepNumber}
-                      className="rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] p-4 space-y-2"
+                      className="rounded-xl border border-hairline p-4 space-y-2"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#0F6B4E]/10 font-mono text-xs font-bold text-[#0F6B4E] dark:text-[#6EE7B7]">
+                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-accent/10 font-mono text-xs font-bold text-accent-emphasis">
                           {step.stepNumber}
                         </span>
-                        <span className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                        <span className="text-sm font-semibold text-ink">
                           {step.title}
                         </span>
                       </div>
                       {step.formulaLatex && (
-                        <div className="rounded-lg bg-[#F8FAFC] dark:bg-[#0E1116] px-3 py-2">
+                        <div className="rounded-lg bg-subtle px-3 py-2">
                           <MathRenderer latex={step.formulaLatex} displayMode />
                         </div>
                       )}
-                      <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
+                      <p className="text-sm text-muted">
                         {step.explanation}
                       </p>
                     </div>
                   ))}
                 </div>
 
-                <div className="rounded-xl border border-[#0F6B4E] bg-[#0F6B4E]/8 dark:bg-[#10B981]/14 p-4 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#0F6B4E] dark:text-[#6EE7B7]">
+                <div className="rounded-xl border border-accent bg-accent-soft p-4 space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-accent-emphasis">
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Jawaban Akhir</span>
                   </div>
-                  <p className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                  <p className="text-base font-bold text-ink">
                     {solution.jawabanAkhir}
                   </p>
                   {solution.jawabanLatex && (
@@ -316,8 +316,8 @@ export const LensaSoalView: React.FC = () => {
                   )}
                 </div>
 
-                <div className="rounded-xl border border-[#C6922C]/35 bg-[#FEF9EC] dark:bg-[#C6922C]/15 p-3.5 flex items-start gap-2.5 text-xs text-[#7C5812] dark:text-[#FDE68A]">
-                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#C6922C]" />
+                <div className="rounded-xl border border-gold/35 bg-gold-tint p-3.5 flex items-start gap-2.5 text-xs text-gold">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-gold" />
                   <div>
                     <span className="font-semibold block mb-0.5">Jebakan yang Perlu Dihindari</span>
                     <span>{solution.commonMistakeWarning}</span>
@@ -326,11 +326,11 @@ export const LensaSoalView: React.FC = () => {
               </motion.div>
             ) : (
               <div className="surface-card rounded-2xl p-8 text-center space-y-2">
-                <Camera className="w-8 h-8 mx-auto text-[#0F6B4E] dark:text-[#10B981] opacity-80" />
-                <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                <Camera className="w-8 h-8 mx-auto text-accent opacity-80" />
+                <h3 className="text-base font-bold text-ink">
                   Siap Membedah Soal Langkah demi Langkah
                 </h3>
-                <p className="text-sm text-[#475569] dark:text-[#94A3B8] max-w-md mx-auto">
+                <p className="text-sm text-muted max-w-md mx-auto">
                   Unggah foto soal kuliah atau pilih contoh cepat di sebelah kiri untuk melihat rumus KaTeX dan penjelasan langkah per langkah.
                 </p>
               </div>

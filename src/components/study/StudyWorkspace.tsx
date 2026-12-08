@@ -121,23 +121,23 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
   return (
     <div className="mx-auto max-w-[1380px] px-4 py-6 lg:px-8 space-y-6">
       {/* Workspace Header & Breadcrumb */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-hairline">
-        <div className="space-y-1">
+      <div className="flex flex-col gap-3 border-b border-hairline pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 space-y-1.5">
           <button
             type="button"
             onClick={onBackHome}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-emphasis hover:underline mb-1"
+            className="group mb-1 inline-flex items-center gap-1.5 text-xs font-semibold text-accent-emphasis transition-colors hover:text-accent"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
             <span>Kembali ke Beranda</span>
           </button>
-          <p className="text-xs font-mono text-muted">
+          <p className="font-mono text-[11px] uppercase tracking-wide text-faint">
             {topic.courseName}
           </p>
-          <h2 className="text-xl lg:text-2xl font-bold text-ink tracking-tight">
+          <h2 className="text-xl font-bold tracking-tight text-ink lg:text-2xl">
             {topic.title}
           </h2>
-          <p className="text-sm text-muted">{topic.subtitle}</p>
+          <p className="max-w-2xl text-sm leading-relaxed text-muted">{topic.subtitle}</p>
         </div>
       </div>
 

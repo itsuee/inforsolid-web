@@ -55,7 +55,7 @@ const STORAGE_KEYS = {
 } as const;
 
 const ROUTE_TRANSITION = {
-  duration: 1.1,
+  duration: 0.45,
   ease: [0.16, 1, 0.3, 1] as const,
 };
 
@@ -68,6 +68,29 @@ function readStorage<T>(key: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+/**
+ * Matches a free-text query against the curated seed topics without a hardcoded
+ * alias list: every meaningful query word must appear in the topic title/course.
+ */
+function findSeedTopicByQuery(raw: string): StudyTopicData | undefined {
+  const normalize = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const words = normalize(raw)
+    .split(' ')
+    .filter((word) => word.length > 1);
+  if (words.length === 0) return undefined;
+
+  return Object.values(SEED_TOPICS).find((topic) => {
+    const haystack = normalize(`${topic.title} ${topic.courseName}`);
+    return words.every((word) => haystack.includes(word));
+  });
 }
 
 export default function App() {
@@ -272,6 +295,20 @@ export default function App() {
     [allTopics, masteredCardIds]
   );
 
+  // Never trust a stored percentage: derive the checkpoint number from real mastery.
+  const checkpointDisplay = useMemo(() => {
+    const topic = allTopics[checkpoint.topicId];
+    if (!topic) return checkpoint;
+    return {
+      ...checkpoint,
+      progressPercent: computeTopicProgress(
+        topic,
+        masteredCardIds,
+        quizResults[checkpoint.topicId]
+      ),
+    };
+  }, [checkpoint, allTopics, masteredCardIds, quizResults]);
+
   const courseForTopic = (topic: StudyTopicData) =>
     CORE_COURSES.find((course) =>
       topic.courseName.toLowerCase().includes(course.title.toLowerCase())
@@ -329,23 +366,11 @@ export default function App() {
   };
 
   const handleStartTopicQuery = async (query: string, attachmentText?: string) => {
-    const normalized = query.trim().toLowerCase();
-    // If no custom attachment is provided and query clearly matches a curated core topic, open it directly
+    // If no custom attachment is provided and the query clearly matches a curated topic, open it directly
     if (!attachmentText) {
-      if (normalized === 'gerbang logika' || normalized === 'sistem digital: gerbang logika') {
-        handleOpenSeedTopic('sistem-digital-gerbang-logika');
-        return;
-      }
-      if (normalized === 'kalkulus: turunan' || normalized === 'turunan') {
-        handleOpenSeedTopic('kalkulus-turunan');
-        return;
-      }
-      if (normalized === 'dasar pemrograman: pointer' || normalized === 'pointer c++') {
-        handleOpenSeedTopic('dasar-pemrograman-pointer');
-        return;
-      }
-      if (normalized === 'karnaugh map' || normalized === 'k-map') {
-        handleOpenSeedTopic('karnaugh-map');
+      const matched = findSeedTopicByQuery(query);
+      if (matched) {
+        openTopic(matched);
         return;
       }
     }
@@ -575,7 +600,7 @@ export default function App() {
           exit={{ opacity: 0, y: -6 }}
           transition={ROUTE_TRANSITION}
         >
-          <ChatAiView userName={user.displayName} />
+          <ChatAiView userName={user?.displayName} />
         </motion.div>
       );
     }
@@ -633,7 +658,7 @@ export default function App() {
         <HomeHub
           courses={CORE_COURSES}
           courseProgress={courseProgress}
-          checkpoint={checkpoint}
+          checkpoint={checkpointDisplay}
           isGenerating={isGenerating}
           errorMessage={generateError}
           onStartTopicQuery={handleStartTopicQuery}

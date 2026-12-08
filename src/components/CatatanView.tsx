@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Pin, Plus, Search, Trash2 } from 'lucide-react';
+import { NotebookPen, Pin, Plus, Search, Trash2, X } from 'lucide-react';
 import type { SemesterNote } from '../types/study';
+import { CORE_COURSES } from '../data/seedCourses';
 
 interface CatatanViewProps {
   notes: SemesterNote[];
@@ -10,7 +11,8 @@ interface CatatanViewProps {
   syncError?: string | null;
 }
 
-const COURSE_OPTIONS = ['Semua', 'Dasar Pemrograman', 'Kalkulus & Aljabar', 'Sistem Digital'];
+const CONTENT_LIMIT = 4000;
+const COURSE_OPTIONS = ['Semua', ...CORE_COURSES.map((course) => course.title)];
 
 export const CatatanView: React.FC<CatatanViewProps> = ({
   notes,
@@ -22,7 +24,7 @@ export const CatatanView: React.FC<CatatanViewProps> = ({
   const [filterCourse, setFilterCourse] = useState('Semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [title, setTitle] = useState('');
-  const [course, setCourse] = useState('Dasar Pemrograman');
+  const [course, setCourse] = useState(CORE_COURSES[0]?.title ?? '');
   const [content, setContent] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -60,31 +62,34 @@ export const CatatanView: React.FC<CatatanViewProps> = ({
         n.course.toLowerCase().includes(q)
       );
     })
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned));
+    .sort(
+      (a, b) =>
+        Number(b.pinned) - Number(a.pinned) ||
+        Date.parse(b.updatedAt || '') - Date.parse(a.updatedAt || '') ||
+        0
+    );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 lg:px-8 space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 lg:px-8">
       {syncError && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 px-4 py-2.5 text-xs text-red-700 dark:text-red-300"
+          className="rounded-xl border border-danger/30 bg-danger-tint px-4 py-2.5 text-xs text-danger"
         >
           {syncError}
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-medium text-[#475569] dark:text-[#94A3B8] mb-1">
-            Catatan Semester 1 · Tersinkron di Akun Google
-          </p>
-          <h2 className="text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+          <p className="eyebrow">Catatan Semester 1 · Tersinkron di Akun Google</p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-ink">
             Catatan Kuliah & Rumus Penting
           </h2>
         </div>
 
-        <div className="flex items-center gap-2 rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#161B22] px-3 py-1.5">
-          <Search className="w-4 h-4 text-[#475569] dark:text-[#94A3B8]" />
+        <div className="flex items-center gap-2 rounded-lg border border-hairline bg-surface px-3 py-1.5 transition-colors focus-within:border-accent">
+          <Search className="h-4 w-4 text-faint" aria-hidden="true" />
           <label htmlFor="notes-search" className="sr-only">
             Cari catatan
           </label>
@@ -93,38 +98,59 @@ export const CatatanView: React.FC<CatatanViewProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari catatan..."
-            className="bg-transparent text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none w-44"
+            placeholder="Cari catatan…"
+            className="w-44 bg-transparent text-sm text-ink placeholder:text-faint focus:outline-none"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Bersihkan pencarian catatan"
+              className="text-faint transition-colors hover:text-ink"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Course Filter Tabs */}
+      {/* Course filter */}
       <div className="flex flex-wrap items-center gap-1.5">
-        {COURSE_OPTIONS.map((c) => (
-          <button
-            key={c}
-            type="button"
-            onClick={() => setFilterCourse(c)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-              filterCourse === c
-                ? 'bg-[#0F6B4E] text-white'
-                : 'border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#161B22] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
-            }`}
-          >
-            {c}
-          </button>
-        ))}
+        {COURSE_OPTIONS.map((c) => {
+          const active = filterCourse === c;
+          return (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setFilterCourse(c)}
+              aria-pressed={active}
+              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                active
+                  ? 'bg-accent-solid text-white'
+                  : 'border border-hairline bg-surface text-muted hover:text-ink'
+              }`}
+            >
+              {c}
+            </button>
+          );
+        })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* New Note Form */}
-        <form onSubmit={handleSubmit} className="lg:col-span-4 surface-card rounded-2xl p-5 space-y-3.5">
-          <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        {/* New note */}
+        <form
+          onSubmit={handleSubmit}
+          className="surface-card space-y-3.5 rounded-2xl p-5 lg:col-span-4"
+        >
+          <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
+            <NotebookPen className="h-4 w-4 text-accent" aria-hidden="true" />
             Tambah Catatan Baru
           </h3>
           <div>
-            <label htmlFor="note-title" className="text-xs font-medium text-[#475569] dark:text-[#94A3B8] block mb-1">
+            <label
+              htmlFor="note-title"
+              className="mb-1 block text-xs font-medium text-muted"
+            >
               Judul Catatan
             </label>
             <input
@@ -133,18 +159,21 @@ export const CatatanView: React.FC<CatatanViewProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Contoh: Rumus Turunan Trigonometri"
-              className="w-full rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#0F6B4E] focus:outline-none"
+              className="w-full rounded-lg border border-hairline bg-subtle px-3 py-2 text-sm text-ink transition-colors focus:border-accent focus:outline-none"
             />
           </div>
           <div>
-            <label htmlFor="note-course" className="text-xs font-medium text-[#475569] dark:text-[#94A3B8] block mb-1">
+            <label
+              htmlFor="note-course"
+              className="mb-1 block text-xs font-medium text-muted"
+            >
               Mata Kuliah
             </label>
             <select
               id="note-course"
               value={course}
               onChange={(e) => setCourse(e.target.value)}
-              className="w-full rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#0F6B4E] focus:outline-none"
+              className="w-full rounded-lg border border-hairline bg-subtle px-3 py-2 text-sm text-ink transition-colors focus:border-accent focus:outline-none"
             >
               {COURSE_OPTIONS.filter((c) => c !== 'Semua').map((c) => (
                 <option key={c} value={c}>
@@ -154,79 +183,87 @@ export const CatatanView: React.FC<CatatanViewProps> = ({
             </select>
           </div>
           <div>
-            <label htmlFor="note-content" className="text-xs font-medium text-[#475569] dark:text-[#94A3B8] block mb-1">
-              Isi Ringkasan
-            </label>
+            <div className="mb-1 flex items-center justify-between">
+              <label htmlFor="note-content" className="text-xs font-medium text-muted">
+                Isi Ringkasan
+              </label>
+              <span className="font-mono text-[10.5px] tabular-nums text-faint">
+                {content.length}/{CONTENT_LIMIT}
+              </span>
+            </div>
             <textarea
               id="note-content"
               rows={4}
+              maxLength={CONTENT_LIMIT}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Tulis inti materi, jebakan dosen, atau rumus..."
-              className="w-full rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#0F6B4E] focus:outline-none"
+              placeholder="Tulis inti materi, jebakan dosen, atau rumus…"
+              className="w-full rounded-lg border border-hairline bg-subtle px-3 py-2 text-sm text-ink transition-colors focus:border-accent focus:outline-none"
             />
           </div>
           {formError && (
-            <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+            <p role="alert" className="text-xs text-danger">
               {formError}
             </p>
           )}
           <button
             type="submit"
             disabled={saving}
-            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0F6B4E] hover:bg-[#0B533C] disabled:opacity-60 px-4 py-2 text-sm font-semibold text-white transition-colors"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent-solid px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-solid-hover disabled:opacity-60"
           >
-            <Plus className="w-4 h-4" />
-            <span>{saving ? 'Menyimpan...' : 'Simpan Catatan'}</span>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>{saving ? 'Menyimpan…' : 'Simpan Catatan'}</span>
           </button>
         </form>
 
-        {/* Notes Grid */}
-        <div className="lg:col-span-8 space-y-3">
+        {/* Notes */}
+        <div className="space-y-3 lg:col-span-8">
           {filtered.length === 0 ? (
-            <div className="surface-card rounded-2xl p-8 text-center text-sm text-[#475569] dark:text-[#94A3B8]">
-              Belum ada catatan yang sesuai filter. Tambahkan catatan baru di panel kiri.
+            <div className="surface-card flex flex-col items-center gap-2 rounded-2xl p-10 text-center">
+              <NotebookPen className="h-7 w-7 text-faint" aria-hidden="true" />
+              <p className="text-sm font-semibold text-ink">Belum ada catatan yang cocok</p>
+              <p className="max-w-xs text-xs leading-relaxed text-muted">
+                Ubah filter atau kata kunci pencarian, atau tambahkan catatan baru di panel
+                kiri.
+              </p>
             </div>
           ) : (
             filtered.map((note) => (
-              <article
-                key={note.id}
-                className="surface-card rounded-xl p-5 space-y-2.5"
-              >
+              <article key={note.id} className="surface-card space-y-2.5 rounded-xl p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-medium text-[#0F6B4E] dark:text-[#6EE7B7] mb-0.5">
+                  <div className="min-w-0">
+                    <p className="mb-0.5 flex items-center gap-1 text-xs font-medium text-accent-emphasis">
+                      {note.pinned && <Pin className="h-3 w-3" aria-hidden="true" />}
                       {note.course}
                       {note.pinned ? ' · Disematkan' : ''}
                     </p>
-                    <h4 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                      {note.title}
-                    </h4>
+                    <h4 className="text-base font-bold text-ink">{note.title}</h4>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex shrink-0 items-center gap-1">
                     <button
                       type="button"
                       onClick={() => onTogglePin(note.id)}
-                      aria-label={`Sematkan catatan '${note.title}'`}
-                      className={`rounded-md p-1.5 border transition-colors ${
+                      aria-label={`${note.pinned ? 'Lepas sematan' : 'Sematkan'} catatan '${note.title}'`}
+                      aria-pressed={note.pinned}
+                      className={`rounded-md border p-1.5 transition-colors ${
                         note.pinned
-                          ? 'border-[#C6922C]/40 bg-[#FEF9EC] dark:bg-[#C6922C]/15 text-[#C6922C]'
-                          : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:border-[#E2E8F0] dark:hover:border-[#262F3D]'
+                          ? 'border-gold/40 bg-gold-tint text-gold'
+                          : 'border-transparent text-muted hover:border-hairline'
                       }`}
                     >
-                      <Pin className="w-3.5 h-3.5" />
+                      <Pin className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => onDeleteNote(note.id)}
                       aria-label={`Hapus catatan '${note.title}'`}
-                      className="rounded-md p-1.5 text-[#475569] dark:text-[#94A3B8] hover:text-red-600 transition-colors"
+                      className="rounded-md p-1.5 text-muted transition-colors hover:text-danger"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
-                <p className="text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed whitespace-pre-wrap">
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted">
                   {note.content}
                 </p>
               </article>

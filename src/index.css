@@ -20,6 +20,8 @@
   --accent-umsura-hover: #0b533c;
   --accent-umsura-soft: rgba(15, 107, 78, 0.08);
   --accent-emphasis: #0b5c43;
+  --accent-solid: #0f6b4e;
+  --accent-solid-hover: #0b533c;
 
   --accent-gold: #b9852b;
   --accent-gold-tint: #fbf4e4;
@@ -55,6 +57,8 @@
   --accent-umsura-hover: #059669;
   --accent-umsura-soft: rgba(16, 185, 129, 0.12);
   --accent-emphasis: #34d399;
+  --accent-solid: #0e7a58;
+  --accent-solid-hover: #0b6448;
 
   --accent-gold: #e3b341;
   --accent-gold-tint: rgba(198, 146, 44, 0.14);
@@ -89,6 +93,8 @@
   --color-accent-hover: var(--accent-umsura-hover);
   --color-accent-soft: var(--accent-umsura-soft);
   --color-accent-emphasis: var(--accent-emphasis);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-solid-hover: var(--accent-solid-hover);
 
   --color-gold: var(--accent-gold);
   --color-gold-tint: var(--accent-gold-tint);

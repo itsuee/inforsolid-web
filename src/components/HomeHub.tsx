@@ -124,7 +124,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               <button
                 type="submit"
                 disabled={isGenerating || query.trim().length < 2}
-                className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50 sm:flex-initial sm:text-sm"
+                className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-accent-solid px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-solid-hover disabled:opacity-50 sm:flex-initial sm:text-sm"
               >
                 {isGenerating ? (
                   <>

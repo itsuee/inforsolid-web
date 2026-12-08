@@ -93,7 +93,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Brand */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-[13px] font-extrabold tracking-tight text-white shadow-xs">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-solid text-[13px] font-extrabold tracking-tight text-white shadow-xs">
               RB
             </span>
             <div className="min-w-0">
@@ -151,7 +151,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             />
             <button
               type="submit"
-              className="rounded-lg bg-accent p-1.5 text-white transition-colors hover:bg-accent-hover"
+              className="rounded-lg bg-accent-solid p-1.5 text-white transition-colors hover:bg-accent-solid-hover"
               aria-label="Simpan hitung mundur UAS"
             >
               <Check className="h-3.5 w-3.5" />
@@ -215,7 +215,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               aria-label={musicPlaying ? 'Jeda musik fokus' : 'Putar musik fokus'}
               className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
                 musicPlaying
-                  ? 'bg-accent text-white hover:bg-accent-hover'
+                  ? 'bg-accent-solid text-white hover:bg-accent-solid-hover'
                   : 'border border-hairline bg-surface text-ink hover:border-accent'
               }`}
             >

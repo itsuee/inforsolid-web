@@ -174,7 +174,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 className="h-6 w-6 rounded-md border border-hairline object-cover"
               />
             ) : (
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-accent text-[11px] font-bold text-white">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-accent-solid text-[11px] font-bold text-white">
                 {initials}
               </span>
             )}
