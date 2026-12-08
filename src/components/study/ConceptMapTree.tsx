@@ -9,10 +9,14 @@ interface ConceptMapTreeProps {
   onSelectNodeCheckpoint?: (nodeTitle: string) => void;
 }
 
-const SMOOTH_1S = {
-  duration: 1.0,
+const SMOOTH = {
+  duration: 0.35,
   ease: [0.16, 1, 0.3, 1] as const,
 };
+
+const MIN_ZOOM = 0.55;
+const MAX_ZOOM = 1.25;
+const DEFAULT_ZOOM = 0.84;
 
 export const ConceptMapTree: React.FC<ConceptMapTreeProps> = ({
   root,
@@ -20,7 +24,7 @@ export const ConceptMapTree: React.FC<ConceptMapTreeProps> = ({
 }) => {
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() => new Set());
   const [selectedNode, setSelectedNode] = useState<PositionedConceptNode | null>(null);
-  const [zoom, setZoom] = useState(0.84);
+  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
 
   const layout = useMemo(() => layoutConceptTree(root, collapsedIds), [root, collapsedIds]);
 
@@ -37,51 +41,52 @@ export const ConceptMapTree: React.FC<ConceptMapTreeProps> = ({
     });
   };
 
+  const zoomButtonClass =
+    'rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-ink';
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-            Peta Konsep Hierarkis
-          </h3>
-          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-            Klik simpul mana saja untuk melihat ringkasan, atau tekan +/- untuk membuka cabang.
+          <h3 className="text-sm font-bold text-ink">Peta Konsep Hierarkis</h3>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">
+            Klik simpul mana saja untuk melihat ringkasan, atau tekan +/− untuk membuka cabang.
           </p>
         </div>
-        <div className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] p-1">
+        <div className="inline-flex items-center gap-0.5 rounded-lg border border-hairline bg-subtle p-1">
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.max(0.55, Number((z - 0.1).toFixed(2))))}
+            onClick={() => setZoom((z) => Math.max(MIN_ZOOM, Number((z - 0.1).toFixed(2))))}
             aria-label="Perkecil peta konsep"
-            className="rounded-md p-1.5 text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#161B22]"
+            className={zoomButtonClass}
           >
-            <ZoomOut className="w-3.5 h-3.5" />
+            <ZoomOut className="h-3.5 w-3.5" />
           </button>
-          <span className="font-mono text-[11px] px-1.5 text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
+          <span className="px-1.5 font-mono text-[11px] tabular-nums text-ink">
             {Math.round(zoom * 100)}%
           </span>
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(1.25, Number((z + 0.1).toFixed(2))))}
+            onClick={() => setZoom((z) => Math.min(MAX_ZOOM, Number((z + 0.1).toFixed(2))))}
             aria-label="Perbesar peta konsep"
-            className="rounded-md p-1.5 text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#161B22]"
+            className={zoomButtonClass}
           >
-            <ZoomIn className="w-3.5 h-3.5" />
+            <ZoomIn className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
-            onClick={() => setZoom(0.84)}
+            onClick={() => setZoom(DEFAULT_ZOOM)}
             aria-label="Sesuaikan ukuran peta konsep"
-            className="rounded-md p-1.5 text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#161B22]"
+            className={zoomButtonClass}
             title="Fit View"
           >
-            <Maximize2 className="w-3.5 h-3.5" />
+            <Maximize2 className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Orthogonal Layered Tree Canvas */}
-      <div className="relative rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] overflow-auto min-h-[320px] max-h-[480px] p-3">
+      {/* Orthogonal layered tree canvas */}
+      <div className="relative max-h-[480px] min-h-[320px] overflow-auto rounded-xl border border-hairline bg-subtle p-3">
         <div
           className="relative origin-top-left transition-transform duration-500"
           style={{
@@ -90,11 +95,10 @@ export const ConceptMapTree: React.FC<ConceptMapTreeProps> = ({
             transform: `scale(${zoom})`,
           }}
         >
-          {/* Orthogonal 90-degree Rounded Elbow SVG Connectors */}
           <svg
             width={layout.width}
             height={layout.height}
-            className="absolute inset-0 pointer-events-none"
+            className="pointer-events-none absolute inset-0 text-strong"
             aria-hidden="true"
           >
             {layout.edges.map((edge) => (
@@ -103,16 +107,14 @@ export const ConceptMapTree: React.FC<ConceptMapTreeProps> = ({
                 d={edge.path}
                 fill="none"
                 stroke="currentColor"
-                strokeWidth={1.75}
-                className="text-slate-300 dark:text-slate-700"
+                strokeWidth={1.5}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={SMOOTH_1S}
+                transition={SMOOTH}
               />
             ))}
           </svg>
 
-          {/* Nodes */}
           {layout.nodes.map((node) => {
             const isSelected = selectedNode?.id === node.id;
             const isRoot = node.depth === 0;
@@ -121,7 +123,7 @@ export const ConceptMapTree: React.FC<ConceptMapTreeProps> = ({
                 key={node.id}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={SMOOTH_1S}
+                transition={SMOOTH}
                 style={{
                   left: node.x,
                   top: node.y,
@@ -131,12 +133,12 @@ export const ConceptMapTree: React.FC<ConceptMapTreeProps> = ({
                 className="absolute"
               >
                 <div
-                  className={`relative w-full h-full rounded-xl border transition-colors ${
+                  className={`relative h-full w-full rounded-xl border transition-colors ${
                     isSelected
-                      ? 'border-[#0F6B4E] bg-[#0F6B4E]/10 dark:bg-[#10B981]/15 dark:border-[#10B981]'
+                      ? 'border-accent bg-accent/10'
                       : isRoot
-                      ? 'border-[#0F6B4E]/45 bg-white dark:bg-[#161B22]'
-                      : 'border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#161B22] hover:border-[#0F6B4E]'
+                        ? 'border-accent/40 bg-surface'
+                        : 'border-hairline bg-surface hover:border-accent/60'
                   }`}
                 >
                   <button
@@ -145,15 +147,15 @@ export const ConceptMapTree: React.FC<ConceptMapTreeProps> = ({
                       setSelectedNode(node);
                       onSelectNodeCheckpoint?.(node.title);
                     }}
-                    className={`w-full h-full rounded-xl px-3 py-2 text-left flex flex-col justify-center ${
+                    className={`flex h-full w-full flex-col justify-center rounded-xl px-3 py-2 text-left ${
                       node.hasChildren ? 'pr-9' : ''
                     }`}
                   >
-                    <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] line-clamp-2 leading-snug">
+                    <span className="line-clamp-2 text-xs font-bold leading-snug text-ink">
                       {node.title}
                     </span>
                     {node.tag && (
-                      <span className="mt-0.5 font-mono text-[10px] text-[#0F6B4E] dark:text-[#6EE7B7]">
+                      <span className="mt-0.5 font-mono text-[10px] text-accent-emphasis">
                         {node.tag}
                       </span>
                     )}
@@ -168,12 +170,12 @@ export const ConceptMapTree: React.FC<ConceptMapTreeProps> = ({
                           : `Tutup cabang ${node.title}`
                       }
                       onClick={(e) => toggleCollapse(node.id, e)}
-                      className="absolute top-2 right-2 inline-flex h-5 w-5 items-center justify-center rounded-md border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] text-[#475569] dark:text-[#94A3B8] hover:border-[#0F6B4E] hover:text-[#0F6B4E]"
+                      className="absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-md border border-hairline bg-subtle text-muted transition-colors hover:border-accent hover:text-accent"
                     >
                       {node.isCollapsed ? (
-                        <Plus className="w-3 h-3" />
+                        <Plus className="h-3 w-3" />
                       ) : (
-                        <Minus className="w-3 h-3" />
+                        <Minus className="h-3 w-3" />
                       )}
                     </button>
                   )}
@@ -184,7 +186,7 @@ export const ConceptMapTree: React.FC<ConceptMapTreeProps> = ({
         </div>
       </div>
 
-      {/* Slide-Up Node Detail Panel */}
+      {/* Node detail */}
       <AnimatePresence mode="wait">
         {selectedNode && (
           <motion.div
@@ -192,27 +194,23 @@ export const ConceptMapTree: React.FC<ConceptMapTreeProps> = ({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            transition={SMOOTH_1S}
-            className="rounded-xl border border-[#0F6B4E]/35 bg-white dark:bg-[#161B22] p-4 flex items-start justify-between gap-4"
+            transition={SMOOTH}
+            className="flex items-start justify-between gap-4 rounded-xl border border-accent/30 bg-accent-soft p-4"
           >
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-[#0F6B4E] dark:text-[#6EE7B7]">
+              <p className="text-xs font-semibold text-accent-emphasis">
                 Detail Simpul{selectedNode.tag ? ` · ${selectedNode.tag}` : ''}
               </p>
-              <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                {selectedNode.title}
-              </h4>
-              <p className="text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                {selectedNode.summary}
-              </p>
+              <h4 className="text-sm font-bold text-ink">{selectedNode.title}</h4>
+              <p className="text-sm leading-relaxed text-muted">{selectedNode.summary}</p>
             </div>
             <button
               type="button"
               onClick={() => setSelectedNode(null)}
               aria-label="Tutup panel detail simpul"
-              className="rounded-md p-1 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
+              className="rounded-md p-1 text-muted transition-colors hover:text-ink"
             >
-              <X className="w-4 h-4" />
+              <X className="h-4 w-4" />
             </button>
           </motion.div>
         )}

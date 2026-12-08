@@ -179,10 +179,10 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Low-Glare #111827 Code Viewer */}
-      <div className="rounded-2xl bg-[#111827] border border-slate-800 overflow-hidden text-slate-100">
+      {/* Low-glare code viewer */}
+      <div className="rounded-2xl bg-code border border-white/10 overflow-hidden text-slate-100">
         {/* Top Bar: Language Switcher + Complexity + Copy */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3.5 py-2.5 bg-[#0D131F]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5 bg-black/30">
           <div className="flex items-center gap-1 flex-wrap">
             {LANGUAGES.map((lang) => {
               const isSelected = activeLang === lang.id;
@@ -193,7 +193,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
                   onClick={() => setActiveLang(lang.id)}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
                     isSelected
-                      ? 'bg-[#0F6B4E] text-white'
+                      ? 'bg-accent-solid text-white'
                       : 'text-slate-400 hover:text-white hover:bg-slate-800'
                   }`}
                 >
@@ -229,7 +229,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
               <div
                 key={lineNum}
                 className={`flex items-start gap-3 px-2 py-0.5 rounded transition-colors duration-300 ${
-                  isActiveTraceLine ? 'bg-[#0F6B4E]/35 ring-1 ring-inset ring-emerald-400/50' : ''
+                  isActiveTraceLine ? 'bg-emerald-500/25 ring-1 ring-inset ring-emerald-400/50' : ''
                 }`}
               >
                 <span className="w-6 text-right select-none text-slate-500 tabular-nums shrink-0">
@@ -244,18 +244,18 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
 
       {/* Interactive Line-by-Line Execution Trace ("Lacak Jalannya Kode") */}
       {traceSteps.length > 0 && currentTrace && (
-        <div className="rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] p-4 space-y-3.5">
+        <div className="rounded-xl border border-hairline bg-subtle p-4 space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              <h4 className="text-xs font-bold text-ink">
                 Lacak Jalannya Kode
               </h4>
-              <p className="font-mono text-[11px] text-[#0F6B4E] dark:text-[#6EE7B7] tabular-nums">
+              <p className="font-mono text-[11px] text-accent-emphasis tabular-nums">
                 Langkah {safeStepIdx + 1}/{traceSteps.length} · Baris #{currentTrace.activeLine}
               </p>
             </div>
 
-            <div className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#161B22] p-1">
+            <div className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-surface p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -263,7 +263,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
                   setStepIndex(0);
                 }}
                 aria-label="Reset pelacakan kode"
-                className="rounded-md p-1.5 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
+                className="rounded-md p-1.5 text-muted hover:text-ink"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -275,7 +275,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
                 }}
                 disabled={safeStepIdx === 0}
                 aria-label="Langkah sebelumnya"
-                className="rounded-md p-1.5 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] disabled:opacity-40"
+                className="rounded-md p-1.5 text-muted hover:text-ink disabled:opacity-40"
               >
                 <SkipBack className="w-3.5 h-3.5" />
               </button>
@@ -283,7 +283,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
                 type="button"
                 onClick={() => setIsPlayingTrace((p) => !p)}
                 aria-label={isPlayingTrace ? 'Jeda pelacakan otomatis' : 'Putar pelacakan otomatis'}
-                className="rounded-md bg-[#0F6B4E] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#0B533C] inline-flex items-center gap-1"
+                className="rounded-md bg-accent-solid px-2.5 py-1 text-xs font-semibold text-white hover:bg-accent-solid-hover inline-flex items-center gap-1"
               >
                 {isPlayingTrace ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                 <span>{isPlayingTrace ? 'Jeda' : 'Putar'}</span>
@@ -296,7 +296,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
                 }}
                 disabled={safeStepIdx === traceSteps.length - 1}
                 aria-label="Langkah berikutnya"
-                className="rounded-md p-1.5 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] disabled:opacity-40"
+                className="rounded-md p-1.5 text-muted hover:text-ink disabled:opacity-40"
               >
                 <SkipForward className="w-3.5 h-3.5" />
               </button>
@@ -311,17 +311,17 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={SMOOTH_1S}
-              className="text-xs text-[#0F172A] dark:text-[#F1F5F9] bg-white dark:bg-[#161B22] rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] p-3 leading-relaxed"
+              className="text-xs text-ink bg-surface rounded-lg border border-hairline p-3 leading-relaxed"
             >
               {currentTrace.explanation}
             </motion.p>
           </AnimatePresence>
 
           {/* Variable Watch Table */}
-          <div className="overflow-x-auto rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#161B22]">
+          <div className="overflow-x-auto rounded-lg border border-hairline bg-surface">
             <table className="w-full text-left font-mono text-xs tabular-nums">
               <thead>
-                <tr className="border-b border-[#E2E8F0] dark:border-[#262F3D] text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                <tr className="border-b border-hairline text-[11px] text-muted">
                   <th className="px-3 py-1.5 font-semibold">Variabel</th>
                   <th className="px-3 py-1.5 font-semibold">Tipe</th>
                   <th className="px-3 py-1.5 font-semibold text-right">Nilai</th>
@@ -331,15 +331,15 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
                 {currentTrace.variables.map((v) => (
                   <tr
                     key={v.name}
-                    className={`border-b last:border-b-0 border-[#E2E8F0] dark:border-[#262F3D] ${
-                      v.changed ? 'bg-[#0F6B4E]/8 dark:bg-[#10B981]/12' : ''
+                    className={`border-b last:border-b-0 border-hairline ${
+                      v.changed ? 'bg-accent-soft' : ''
                     }`}
                   >
-                    <td className="px-3 py-1.5 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                    <td className="px-3 py-1.5 font-semibold text-ink">
                       {v.name}
                     </td>
-                    <td className="px-3 py-1.5 text-[#475569] dark:text-[#94A3B8]">{v.type}</td>
-                    <td className="px-3 py-1.5 text-right font-semibold text-[#0F6B4E] dark:text-[#6EE7B7]">
+                    <td className="px-3 py-1.5 text-muted">{v.type}</td>
+                    <td className="px-3 py-1.5 text-right font-semibold text-accent-emphasis">
                       {v.value}
                     </td>
                   </tr>
@@ -351,7 +351,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
           {/* Visual Array / Pointer Memory Diagram */}
           {currentTrace.memoryCells.length > 0 && (
             <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
+              <span className="text-[11px] font-semibold text-muted">
                 Diagram Memori RAM
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -360,19 +360,19 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
                     key={cell.label + cell.address}
                     className={`rounded-lg border p-2 font-mono text-xs transition-colors ${
                       cell.highlighted
-                        ? 'border-[#0F6B4E] bg-[#0F6B4E]/10 dark:bg-[#10B981]/15'
-                        : 'border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#161B22]'
+                        ? 'border-accent bg-accent/10'
+                        : 'border-hairline bg-surface'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[10px] text-[#475569] dark:text-[#94A3B8]">
+                    <div className="flex items-center justify-between text-[10px] text-muted">
                       <span>{cell.label}</span>
                       <span>{cell.address}</span>
                     </div>
-                    <div className="mt-1 font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    <div className="mt-1 font-bold text-ink">
                       {cell.value}
                     </div>
                     {cell.pointsTo && (
-                      <div className="text-[10px] text-[#0F6B4E] dark:text-[#6EE7B7]">
+                      <div className="text-[10px] text-accent-emphasis">
                         → {cell.pointsTo}
                       </div>
                     )}
@@ -383,7 +383,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
           )}
 
           {currentTrace.outputSoFar && (
-            <div className="rounded-lg bg-[#111827] px-3 py-2 font-mono text-xs text-emerald-300 border border-slate-800">
+            <div className="rounded-lg bg-code px-3 py-2 font-mono text-xs text-emerald-300 border border-white/10">
               Output: {currentTrace.outputSoFar}
             </div>
           )}
@@ -391,21 +391,21 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
       )}
 
       {/* Expandable Mini Live Code Scratchpad */}
-      <div className="rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#161B22] overflow-hidden">
+      <div className="rounded-xl border border-hairline bg-surface overflow-hidden">
         <button
           type="button"
           onClick={() => setScratchpadOpen((o) => !o)}
           aria-expanded={scratchpadOpen}
-          className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-[#F8FAFC] dark:hover:bg-[#0E1116] transition-colors"
+          className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-subtle transition-colors"
         >
-          <span className="inline-flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-            <Terminal className="w-4 h-4 text-[#0F6B4E] dark:text-[#10B981]" />
+          <span className="inline-flex items-center gap-2 text-xs font-bold text-ink">
+            <Terminal className="w-4 h-4 text-accent" />
             <span>Coba Modifikasi & Jalankan (Live Scratchpad)</span>
           </span>
           {scratchpadOpen ? (
-            <ChevronUp className="w-4 h-4 text-[#475569]" />
+            <ChevronUp className="w-4 h-4 text-muted" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-[#475569]" />
+            <ChevronDown className="w-4 h-4 text-muted" />
           )}
         </button>
 
@@ -416,24 +416,24 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 4 }}
               transition={SMOOTH_1S}
-              className="border-t border-[#E2E8F0] dark:border-[#262F3D] p-3.5 space-y-3"
+              className="border-t border-hairline p-3.5 space-y-3"
             >
               <textarea
                 rows={6}
                 value={scratchCode}
                 onChange={(e) => setScratchCode(e.target.value)}
                 aria-label="Editor kode scratchpad JavaScript"
-                className="w-full rounded-lg bg-[#111827] border border-slate-800 p-3 font-mono text-xs leading-relaxed text-slate-100 focus:border-[#10B981] focus:outline-none"
+                className="w-full rounded-lg bg-code border border-white/10 p-3 font-mono text-xs leading-relaxed text-slate-100 focus:border-emerald-400 focus:outline-none"
               />
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                <span className="text-[11px] text-muted">
                   Berjalan aman di browser sandbox (JavaScript)
                 </span>
                 <button
                   type="button"
                   onClick={handleRunScratchpad}
                   disabled={sandboxRunning}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F6B4E] hover:bg-[#0B533C] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent-solid hover:bg-accent-solid-hover px-3.5 py-1.5 text-xs font-semibold text-white transition-colors"
                 >
                   <Play className="w-3.5 h-3.5" />
                   <span>{sandboxRunning ? 'Menjalankan...' : 'Jalankan Kode'}</span>
@@ -443,7 +443,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
                 <div
                   className={`rounded-lg p-3 font-mono text-xs border ${
                     sandboxResult.ok
-                      ? 'bg-[#111827] border-slate-800 text-emerald-300'
+                      ? 'bg-code border-white/10 text-emerald-300'
                       : 'bg-red-950/90 border-red-800 text-red-200'
                   }`}
                 >
@@ -463,10 +463,10 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
 
       {/* Coding Practice Modes */}
       {challenges.length > 0 && activeChallenge && (
-        <div className="rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#161B22] p-4 space-y-3">
+        <div className="rounded-xl border border-hairline bg-surface p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              <Bug className="w-4 h-4 text-[#0F6B4E] dark:text-[#10B981]" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink">
+              <Bug className="w-4 h-4 text-accent" />
               <span>Latihan Ngoding</span>
             </span>
             <div className="flex flex-wrap gap-1">
@@ -482,8 +482,8 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
                   }}
                   className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
                     selectedChallengeIdx === idx
-                      ? 'bg-[#0F6B4E] text-white'
-                      : 'bg-[#F8FAFC] dark:bg-[#0E1116] text-[#475569] dark:text-[#94A3B8] border border-[#E2E8F0] dark:border-[#262F3D]'
+                      ? 'bg-accent-solid text-white'
+                      : 'bg-subtle text-muted border border-hairline'
                   }`}
                 >
                   {getChallengeLabel(ch.mode)}
@@ -492,11 +492,11 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
             </div>
           </div>
 
-          <p className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+          <p className="text-xs font-medium text-ink">
             {activeChallenge.prompt}
           </p>
 
-          <pre className="overflow-x-auto rounded-lg bg-[#111827] p-3 font-mono text-xs text-slate-100 border border-slate-800">
+          <pre className="overflow-x-auto rounded-lg bg-code p-3 font-mono text-xs text-slate-100 border border-white/10">
             <code>{activeChallenge.code}</code>
           </pre>
 
@@ -513,12 +513,12 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
                 setChallengeStatus('idle');
               }}
               placeholder="Tulis output atau perbaikan kode..."
-              className="flex-1 rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] px-3 py-1.5 font-mono text-xs text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#0F6B4E] focus:outline-none"
+              className="flex-1 rounded-lg border border-hairline bg-subtle px-3 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none"
             />
             <button
               type="button"
               onClick={handleVerifyChallenge}
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#0F6B4E] hover:bg-[#0B533C] px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1 rounded-lg bg-accent-solid hover:bg-accent-solid-hover px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap"
             >
               <Code2 className="w-3.5 h-3.5" />
               <span>Cek Jawaban</span>
@@ -527,29 +527,29 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
               type="button"
               onClick={handleAskAiReview}
               disabled={aiReviewLoading || !challengeInput.trim()}
-              className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] px-3 py-1.5 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F6B4E] disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1 rounded-lg border border-hairline bg-subtle px-3 py-1.5 text-xs font-medium text-ink hover:border-accent disabled:opacity-50 whitespace-nowrap"
             >
               {aiReviewLoading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Sparkles className="w-3.5 h-3.5 text-[#0F6B4E]" />
+                <Sparkles className="w-3.5 h-3.5 text-accent" />
               )}
               <span>Review AI</span>
             </button>
           </div>
 
           {challengeStatus === 'correct' && (
-            <p className="text-xs font-semibold text-[#0F6B4E] dark:text-[#6EE7B7]">
+            <p className="text-xs font-semibold text-accent-emphasis">
               Tepat sekali! Logikamu sesuai dengan eksekusi program.
             </p>
           )}
           {challengeStatus === 'retry' && (
-            <p className="text-xs text-[#9A6E18] dark:text-[#E3B341]">
+            <p className="text-xs text-gold">
               Belum tepat. Petunjuk: {activeChallenge.hint}
             </p>
           )}
           {aiReviewText && (
-            <div className="rounded-lg border border-[#0F6B4E]/30 bg-[#0F6B4E]/8 dark:bg-[#10B981]/12 p-3 text-xs text-[#0F172A] dark:text-[#F1F5F9]">
+            <div className="rounded-lg border border-accent/30 bg-accent-soft p-3 text-xs text-ink">
               {aiReviewText}
             </div>
           )}

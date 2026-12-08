@@ -304,10 +304,10 @@ export const DiagramAnimasiPanel: React.FC<DiagramAnimasiPanelProps> = ({ diagra
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-[#111827] border border-slate-800 p-4 text-slate-100 space-y-3">
+      <div className="code-window space-y-3 rounded-2xl p-4">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-emerald-400">
-            Visualisasi Langkah {safeIdx + 1}/{steps.length}
+          <span className="font-mono text-xs font-semibold tabular-nums text-emerald-300">
+            Visualisasi Langkah {steps.length > 0 ? safeIdx + 1 : 0}/{steps.length}
           </span>
           <div className="inline-flex items-center gap-1">
             <button
@@ -315,7 +315,7 @@ export const DiagramAnimasiPanel: React.FC<DiagramAnimasiPanelProps> = ({ diagra
               onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
               disabled={safeIdx === 0}
               aria-label="Tahap diagram sebelumnya"
-              className="rounded-md border border-slate-700 p-1.5 text-slate-300 hover:text-white disabled:opacity-40"
+              className="rounded-md border border-slate-700 p-1.5 text-slate-300 transition-colors hover:text-white disabled:opacity-40"
             >
               <SkipBack className="w-3.5 h-3.5" />
             </button>
@@ -323,7 +323,7 @@ export const DiagramAnimasiPanel: React.FC<DiagramAnimasiPanelProps> = ({ diagra
               type="button"
               onClick={() => setStepIdx((i) => (i + 1) % Math.max(1, steps.length))}
               aria-label="Tahap diagram berikutnya"
-              className="inline-flex items-center gap-1 rounded-md bg-[#0F6B4E] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#0B533C]"
+              className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-emerald-500"
             >
               <Play className="w-3 h-3" />
               <span>Lanjut</span>
@@ -333,16 +333,34 @@ export const DiagramAnimasiPanel: React.FC<DiagramAnimasiPanelProps> = ({ diagra
               onClick={() => setStepIdx((i) => Math.min(steps.length - 1, i + 1))}
               disabled={safeIdx === steps.length - 1}
               aria-label="Langkah terakhir diagram"
-              className="rounded-md border border-slate-700 p-1.5 text-slate-300 hover:text-white disabled:opacity-40"
+              className="rounded-md border border-slate-700 p-1.5 text-slate-300 transition-colors hover:text-white disabled:opacity-40"
             >
               <SkipForward className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
-        <div className="rounded-xl bg-[#0D131F] border border-slate-800 p-2">
-          {renderSvgVisual()}
+        <div className="rounded-xl border border-white/10 bg-black/25 p-2">
+          {renderSvgVisual() ?? (
+            <p className="py-12 text-center text-xs text-slate-400">
+              Belum ada langkah visualisasi untuk topik ini.
+            </p>
+          )}
         </div>
+
+        {/* Step rail */}
+        {steps.length > 1 && (
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            {steps.map((step, idx) => (
+              <span
+                key={step.id}
+                className={`h-1 flex-1 rounded-full transition-colors ${
+                  idx <= safeIdx ? 'bg-emerald-400/80' : 'bg-slate-700'
+                }`}
+              />
+            ))}
+          </div>
+        )}
 
         <AnimatePresence mode="wait">
           {current && (
@@ -365,7 +383,7 @@ export const DiagramAnimasiPanel: React.FC<DiagramAnimasiPanelProps> = ({ diagra
         href={youtubeUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#161B22] px-4 py-3 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F6B4E] hover:text-[#0F6B4E] dark:hover:text-[#6EE7B7] transition-colors"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-hairline bg-surface px-4 py-3 text-xs font-semibold text-ink transition-colors hover:border-accent hover:text-accent"
       >
         <ExternalLink className="w-4 h-4" />
         <span>Tonton Video Penjelasan Terkait</span>

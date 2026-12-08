@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, HelpCircle, RotateCw } from 'lucide-react';
+import { Check, CheckCircle2, HelpCircle, RotateCw, X } from 'lucide-react';
 import type { FlashcardItem, QuizQuestion } from '../../types/study';
 import { MathRenderer } from '../MathRenderer';
 
@@ -13,7 +13,7 @@ interface LatihanHafalanTabProps {
 }
 
 const FLIP_TRANSITION = {
-  duration: 1.1,
+  duration: 0.55,
   ease: [0.16, 1, 0.3, 1] as const,
 };
 
@@ -30,6 +30,17 @@ export const LatihanHafalanTab: React.FC<LatihanHafalanTabProps> = ({
 
   const safeIndex = flashcards.length > 0 ? Math.min(cardIndex, flashcards.length - 1) : 0;
   const currentCard = flashcards[safeIndex];
+  const masteredInDeck = flashcards.filter((card) =>
+    masteredCardIds.includes(card.id)
+  ).length;
+  const deckPercent =
+    flashcards.length > 0 ? Math.round((masteredInDeck / flashcards.length) * 100) : 0;
+
+  const answeredCount = quiz.filter((q) => selectedAnswers[q.id] !== undefined).length;
+  const correctCount = quiz.reduce(
+    (acc, q) => (selectedAnswers[q.id] === q.correctIndex ? acc + 1 : acc),
+    0
+  );
 
   const handleCardDecision = (mastered: boolean) => {
     if (!currentCard) return;
@@ -41,89 +52,106 @@ export const LatihanHafalanTab: React.FC<LatihanHafalanTabProps> = ({
   const handleSelectOption = (questionId: string, optionIdx: number) => {
     const next = { ...selectedAnswers, [questionId]: optionIdx };
     setSelectedAnswers(next);
-    const correctCount = quiz.reduce(
+    const nextCorrect = quiz.reduce(
       (acc, q) => (next[q.id] === q.correctIndex ? acc + 1 : acc),
       0
     );
-    onQuizProgress(correctCount, quiz.length);
+    onQuizProgress(nextCorrect, quiz.length);
   };
 
   return (
     <div className="space-y-8">
-      {/* 3D Flip Flashcard Section */}
+      {/* Flashcard deck */}
       {currentCard && (
         <section className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                Kartu Hafalan Aktif (3D Flip)
-              </h3>
-              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+              <h3 className="text-sm font-bold text-ink">Kartu Hafalan Aktif</h3>
+              <p className="text-xs text-muted">
                 Klik kartu untuk membalik dan menguji ingatan konsep.
               </p>
             </div>
-            <span className="font-mono text-xs font-semibold text-[#0F6B4E] dark:text-[#6EE7B7] tabular-nums">
-              Kartu {safeIndex + 1}/{flashcards.length}
-            </span>
+            <div className="text-right">
+              <span className="font-mono text-xs font-semibold tabular-nums text-accent-emphasis">
+                Kartu {safeIndex + 1}/{flashcards.length}
+              </span>
+              <p className="font-mono text-[10.5px] tabular-nums text-faint">
+                {masteredInDeck}/{flashcards.length} dikuasai
+              </p>
+            </div>
+          </div>
+
+          <div
+            className="h-1 w-full overflow-hidden rounded-full bg-inset"
+            role="progressbar"
+            aria-valuenow={deckPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Penguasaan kartu hafalan topik ini"
+          >
+            <div
+              className="h-full rounded-full bg-accent transition-[width] duration-500"
+              style={{ width: `${deckPercent}%` }}
+            />
           </div>
 
           <div className="perspective-1200">
             <button
               type="button"
               onClick={() => setFlipped((f) => !f)}
-              aria-label={flipped ? 'Balik ke pertanyaan kartu' : 'Balik untuk melihat jawaban kartu'}
-              className="relative w-full h-56 text-left focus:outline-none group"
+              aria-label={
+                flipped ? 'Balik ke pertanyaan kartu' : 'Balik untuk melihat jawaban kartu'
+              }
+              className="group relative h-56 w-full text-left focus:outline-none"
             >
               <motion.div
                 animate={{ rotateY: flipped ? 180 : 0 }}
                 transition={FLIP_TRANSITION}
-                className="relative w-full h-full preserve-3d"
+                className="preserve-3d relative h-full w-full"
               >
-                {/* Front Face */}
-                <div className="absolute inset-0 backface-hidden rounded-2xl border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#161B22] p-6 flex flex-col justify-between">
+                {/* Front */}
+                <div className="backface-hidden absolute inset-0 flex flex-col justify-between rounded-2xl border border-hairline bg-surface p-6">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
-                      Pertanyaan
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-xs text-[#0F6B4E] dark:text-[#6EE7B7]">
-                      <RotateCw className="w-3.5 h-3.5" /> Balik Kartu
+                    <span className="text-xs font-semibold text-muted">Pertanyaan</span>
+                    <span className="inline-flex items-center gap-1 text-xs text-accent-emphasis">
+                      <RotateCw className="h-3.5 w-3.5" aria-hidden="true" /> Balik Kartu
                     </span>
                   </div>
                   <div className="space-y-2 text-center">
-                    <p className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                      {currentCard.front}
-                    </p>
+                    <p className="text-base font-bold text-ink">{currentCard.front}</p>
                     {currentCard.frontLatex && (
                       <MathRenderer latex={currentCard.frontLatex} displayMode />
                     )}
                   </div>
-                  <p className="text-xs text-center text-[#475569] dark:text-[#94A3B8]">
-                    {currentCard.hint ? `Petunjuk: ${currentCard.hint}` : 'Klik kartu untuk melihat jawaban'}
+                  <p className="text-center text-xs text-muted">
+                    {currentCard.hint
+                      ? `Petunjuk: ${currentCard.hint}`
+                      : 'Klik kartu untuk melihat jawaban'}
                   </p>
                 </div>
 
-                {/* Back Face */}
+                {/* Back */}
                 <div
                   style={{ transform: 'rotateY(180deg)' }}
-                  className="absolute inset-0 backface-hidden rounded-2xl border border-[#0F6B4E]/45 bg-[#0F6B4E]/5 dark:bg-[#10B981]/12 p-6 flex flex-col justify-between"
+                  className="backface-hidden absolute inset-0 flex flex-col justify-between rounded-2xl border border-accent/40 bg-accent-soft p-6"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#0F6B4E] dark:text-[#6EE7B7]">
+                    <span className="text-xs font-semibold text-accent-emphasis">
                       Jawaban & Inti Konsep
                     </span>
-                    <span className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                      {masteredCardIds.includes(currentCard.id) ? 'Sudah Dikuasai' : 'Sedang Dipelajari'}
+                    <span className="text-xs text-muted">
+                      {masteredCardIds.includes(currentCard.id)
+                        ? 'Sudah Dikuasai'
+                        : 'Sedang Dipelajari'}
                     </span>
                   </div>
                   <div className="space-y-2 text-center">
-                    <p className="text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                      {currentCard.back}
-                    </p>
+                    <p className="text-base font-semibold text-ink">{currentCard.back}</p>
                     {currentCard.backLatex && (
                       <MathRenderer latex={currentCard.backLatex} displayMode />
                     )}
                   </div>
-                  <p className="text-xs text-center text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-center text-xs text-muted">
                     Nilai penguasaanmu di bawah untuk memperbarui progres sesi.
                   </p>
                 </div>
@@ -135,88 +163,104 @@ export const LatihanHafalanTab: React.FC<LatihanHafalanTabProps> = ({
             <button
               type="button"
               onClick={() => handleCardDecision(false)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#C6922C]/40 bg-[#FEF9EC] dark:bg-[#C6922C]/15 px-4 py-2.5 text-sm font-semibold text-[#9A6E18] dark:text-[#E3B341] hover:border-[#C6922C] transition-colors"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gold/40 bg-gold-tint px-4 py-2.5 text-sm font-semibold text-gold transition-colors hover:border-gold"
             >
-              <HelpCircle className="w-4 h-4" />
+              <HelpCircle className="h-4 w-4" aria-hidden="true" />
               <span>Masih Ragu</span>
             </button>
             <button
               type="button"
               onClick={() => handleCardDecision(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F6B4E] hover:bg-[#0B533C] px-4 py-2.5 text-sm font-semibold text-white transition-colors"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
             >
-              <Check className="w-4 h-4" />
+              <Check className="h-4 w-4" aria-hidden="true" />
               <span>Sudah Paham</span>
             </button>
           </div>
         </section>
       )}
 
-      {/* Interactive Checkpoint Quiz */}
+      {/* Quiz */}
       <section className="space-y-4">
-        <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-          Kuis Cek Pemahaman ({quiz.length} Soal)
-        </h3>
-        <div className="space-y-4">
-          {quiz.map((q, qIdx) => {
-            const picked = selectedAnswers[q.id];
-            const answered = picked !== undefined;
-            const isCorrect = picked === q.correctIndex;
-
-            return (
-              <div
-                key={q.id}
-                className="rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#161B22] p-4 space-y-3"
-              >
-                <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                  {qIdx + 1}. {q.question}
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {q.options.map((opt, oIdx) => {
-                    const isPicked = picked === oIdx;
-                    const isRightOpt = q.correctIndex === oIdx;
-                    let cls =
-                      'border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F6B4E]';
-                    if (answered) {
-                      if (isRightOpt) {
-                        cls =
-                          'border-[#0F6B4E] bg-[#0F6B4E]/10 dark:bg-[#10B981]/15 text-[#0F6B4E] dark:text-[#6EE7B7] font-semibold';
-                      } else if (isPicked) {
-                        cls =
-                          'border-red-400 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300';
-                      }
-                    }
-
-                    return (
-                      <button
-                        key={oIdx}
-                        type="button"
-                        onClick={() => handleSelectOption(q.id, oIdx)}
-                        className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${cls}`}
-                      >
-                        {opt}
-                      </button>
-                    );
-                  })}
-                </div>
-                {answered && (
-                  <div
-                    className={`rounded-lg px-3 py-2 text-xs ${
-                      isCorrect
-                        ? 'bg-emerald-50 dark:bg-emerald-950/30 text-[#0F6B4E] dark:text-[#6EE7B7]'
-                        : 'bg-amber-50 dark:bg-amber-950/30 text-[#9A6E18] dark:text-[#FDE68A]'
-                    }`}
-                  >
-                    <span className="font-semibold">
-                      {isCorrect ? 'Tepat! ' : 'Belum tepat. '}
-                    </span>
-                    {q.explanation}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h3 className="text-sm font-bold text-ink">Kuis Cek Pemahaman ({quiz.length} Soal)</h3>
+          <span className="font-mono text-xs tabular-nums text-muted">
+            Skor {correctCount}/{quiz.length} · {answeredCount} dijawab
+          </span>
         </div>
+
+        {quiz.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-hairline bg-subtle p-6 text-center text-sm text-muted">
+            Belum ada soal kuis untuk topik ini.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {quiz.map((q, qIdx) => {
+              const picked = selectedAnswers[q.id];
+              const answered = picked !== undefined;
+              const isCorrect = picked === q.correctIndex;
+
+              return (
+                <div
+                  key={q.id}
+                  className="space-y-3 rounded-xl border border-hairline bg-surface p-4"
+                >
+                  <p className="text-sm font-semibold text-ink">
+                    {qIdx + 1}. {q.question}
+                  </p>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {q.options.map((opt, oIdx) => {
+                      const isPicked = picked === oIdx;
+                      const isRightOpt = q.correctIndex === oIdx;
+                      let cls =
+                        'border-hairline bg-subtle text-ink hover:border-accent';
+                      if (answered) {
+                        if (isRightOpt) {
+                          cls =
+                            'border-accent bg-accent-soft font-semibold text-accent-emphasis';
+                        } else if (isPicked) {
+                          cls = 'border-danger/40 bg-danger-tint text-danger';
+                        }
+                      }
+
+                      return (
+                        <button
+                          key={oIdx}
+                          type="button"
+                          onClick={() => handleSelectOption(q.id, oIdx)}
+                          aria-pressed={isPicked}
+                          className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${cls}`}
+                        >
+                          <span>{opt}</span>
+                          {answered && isRightOpt && (
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                          {answered && isPicked && !isRightOpt && (
+                            <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {answered && (
+                    <div
+                      className={`rounded-lg px-3 py-2 text-xs leading-relaxed ${
+                        isCorrect
+                          ? 'bg-accent-soft text-accent-emphasis'
+                          : 'bg-gold-tint text-gold'
+                      }`}
+                    >
+                      <span className="font-semibold">
+                        {isCorrect ? 'Tepat! ' : 'Belum tepat. '}
+                      </span>
+                      {q.explanation}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
     </div>
   );

@@ -27,7 +27,8 @@ interface StudyWorkspaceProps {
   modeFilter: ModeFilter;
   masteredCardIds: string[];
   onBackHome: () => void;
-  onUpdateCheckpointSection: (sectionLabel: string, progressPercent: number) => void;
+  onUpdateCheckpointSection: (sectionLabel: string) => void;
+  onQuizProgress: (correct: number, total: number) => void;
   onMarkCardStatus: (cardId: string, mastered: boolean) => void;
 }
 
@@ -45,12 +46,12 @@ const RIGHT_TABS: Array<{ id: StudioRightTab; label: string }> = [
 
 const GLIDE_1S = {
   type: 'tween' as const,
-  duration: 1.0,
+  duration: 0.28,
   ease: [0.16, 1, 0.3, 1] as const,
 };
 
 const VIEW_1S = {
-  duration: 1.0,
+  duration: 0.35,
   ease: [0.16, 1, 0.3, 1] as const,
 };
 
@@ -60,6 +61,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
   masteredCardIds,
   onBackHome,
   onUpdateCheckpointSection,
+  onQuizProgress,
   onMarkCardStatus,
 }) => {
   const [leftTab, setLeftTab] = useState<StudyLeftTab>('ringkasan');
@@ -86,13 +88,8 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
 
   const handleSelectLeftTab = (tab: StudyLeftTab) => {
     setLeftTab(tab);
-    const labelMap: Record<StudyLeftTab, { label: string; pct: number }> = {
-      ringkasan: { label: 'Ringkasan & Hitungan', pct: 45 },
-      peta_konsep: { label: 'Peta Konsep', pct: 65 },
-      prediksi_uas: { label: 'Prediksi UAS', pct: 80 },
-      latihan: { label: 'Latihan & Hafalan', pct: 92 },
-    };
-    onUpdateCheckpointSection(labelMap[tab].label, labelMap[tab].pct);
+    const meta = LEFT_TABS.find((item) => item.id === tab);
+    if (meta) onUpdateCheckpointSection(meta.label);
   };
 
   const handleLoadMoreExamples = async () => {
@@ -124,23 +121,23 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
   return (
     <div className="mx-auto max-w-[1380px] px-4 py-6 lg:px-8 space-y-6">
       {/* Workspace Header & Breadcrumb */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0] dark:border-[#262F3D]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-hairline">
         <div className="space-y-1">
           <button
             type="button"
             onClick={onBackHome}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F6B4E] dark:text-[#6EE7B7] hover:underline mb-1"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-emphasis hover:underline mb-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Kembali ke Beranda</span>
           </button>
-          <p className="text-xs font-mono text-[#475569] dark:text-[#94A3B8]">
+          <p className="text-xs font-mono text-muted">
             {topic.courseName}
           </p>
-          <h2 className="text-xl lg:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight">
+          <h2 className="text-xl lg:text-2xl font-bold text-ink tracking-tight">
             {topic.title}
           </h2>
-          <p className="text-sm text-[#475569] dark:text-[#94A3B8]">{topic.subtitle}</p>
+          <p className="text-sm text-muted">{topic.subtitle}</p>
         </div>
       </div>
 
@@ -152,7 +149,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
           <div
             role="tablist"
             aria-label="Bagian materi belajar"
-            className="flex items-center gap-1 overflow-x-auto rounded-xl bg-[#F8FAFC] dark:bg-[#0E1116] p-1 border border-[#E2E8F0] dark:border-[#262F3D]"
+            className="flex items-center gap-1 overflow-x-auto rounded-xl bg-subtle p-1 border border-hairline"
           >
             {LEFT_TABS.map((tab) => {
               const active = leftTab === tab.id;
@@ -165,15 +162,15 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                   onClick={() => handleSelectLeftTab(tab.id)}
                   className={`relative rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'text-[#0F172A] dark:text-[#F1F5F9]'
-                      : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                      ? 'text-ink'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="studyLeftTabPill"
                       transition={GLIDE_1S}
-                      className="absolute inset-0 rounded-lg bg-white dark:bg-[#1E2633] border border-[#E2E8F0] dark:border-[#334155] shadow-xs"
+                      className="absolute inset-0 rounded-lg bg-surface border border-hairline dark:border-strong shadow-xs"
                       aria-hidden="true"
                     />
                   )}
@@ -194,15 +191,15 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                 className="space-y-6"
               >
                 {/* Everyday Analogy */}
-                <div className="rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] p-4 space-y-3">
+                <div className="rounded-xl border border-hairline bg-subtle p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    <h3 className="text-sm font-bold text-ink">
                       Analogi Sehari-hari
                     </h3>
                     <button
                       type="button"
                       onClick={() => setSimplerMode((s) => !s)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#0F6B4E]/30 bg-white dark:bg-[#161B22] px-3 py-1 text-xs font-semibold text-[#0F6B4E] dark:text-[#6EE7B7] hover:border-[#0F6B4E] transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-accent/30 bg-surface px-3 py-1 text-xs font-semibold text-accent-emphasis hover:border-accent transition-colors whitespace-nowrap"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>
@@ -210,26 +207,26 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                       </span>
                     </button>
                   </div>
-                  <p className="text-[15.5px] text-[#0F172A] dark:text-[#E2E8F0] leading-[1.68]">
+                  <p className="text-[15.5px] text-ink leading-[1.68]">
                     {simplerMode ? topic.simplerExplanation : topic.everydayAnalogy}
                   </p>
                 </div>
 
                 {/* Formal Definition & Key Takeaways */}
                 <div className="space-y-3">
-                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                  <h3 className="text-sm font-bold text-ink">
                     Definisi Formal & Poin Inti
                   </h3>
-                  <p className="text-[15.5px] text-[#475569] dark:text-[#CBD5E1] leading-[1.68]">
+                  <p className="text-[15.5px] text-muted leading-[1.68]">
                     {topic.formalDefinition}
                   </p>
                   <ul className="space-y-2 pt-1">
                     {topic.keyTakeaways.map((point, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
+                        className="flex items-start gap-2.5 text-sm text-ink"
                       >
-                        <CheckCircle2 className="w-4 h-4 text-[#0F6B4E] dark:text-[#10B981] shrink-0 mt-1" />
+                        <CheckCircle2 className="w-4 h-4 text-accent shrink-0 mt-1" />
                         <span>{point}</span>
                       </li>
                     ))}
@@ -238,11 +235,11 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
 
                 {/* Tiered Step-by-Step STEM Calculation Guide */}
                 {examples.length > 0 && (
-                  <div className="space-y-4 pt-4 border-t border-[#E2E8F0] dark:border-[#262F3D]">
+                  <div className="space-y-4 pt-4 border-t border-hairline">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Calculator className="w-4 h-4 text-[#0F6B4E] dark:text-[#10B981]" />
-                        <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                        <Calculator className="w-4 h-4 text-accent" />
+                        <h3 className="text-base font-bold text-ink">
                           Contoh Soal & Cara Hitung
                         </h3>
                       </div>
@@ -250,19 +247,19 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                         type="button"
                         onClick={handleLoadMoreExamples}
                         disabled={loadingMore}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F6B4E] disabled:opacity-50 whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-subtle px-3 py-1.5 text-xs font-semibold text-ink hover:border-accent disabled:opacity-50 whitespace-nowrap"
                       >
                         {loadingMore ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : (
-                          <RefreshCw className="w-3.5 h-3.5 text-[#0F6B4E]" />
+                          <RefreshCw className="w-3.5 h-3.5 text-accent" />
                         )}
                         <span>Beri Contoh Soal Hitungan Lain</span>
                       </button>
                     </div>
 
                     {moreError && (
-                      <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+                      <p role="alert" className="text-xs text-danger">
                         {moreError}
                       </p>
                     )}
@@ -271,17 +268,17 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                       {examples.map((ex) => (
                         <article
                           key={ex.id}
-                          className="rounded-xl border border-[#E2E8F0] dark:border-[#262F3D] bg-white dark:bg-[#0E1116] p-5 space-y-4"
+                          className="rounded-xl border border-hairline bg-surface p-5 space-y-4"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                            <h4 className="text-sm font-bold text-ink">
                               {ex.title}
                             </h4>
                             <span
                               className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
                                 ex.level === 'Level UAS'
-                                  ? 'border-[#C6922C]/40 bg-[#FEF9EC] dark:bg-[#C6922C]/15 text-[#9A6E18] dark:text-[#E3B341]'
-                                  : 'border-[#0F6B4E]/30 bg-[#0F6B4E]/8 dark:bg-[#10B981]/14 text-[#0F6B4E] dark:text-[#6EE7B7]'
+                                  ? 'border-gold/40 bg-gold-tint text-gold'
+                                  : 'border-accent/30 bg-accent-soft text-accent-emphasis'
                               }`}
                             >
                               {ex.level}
@@ -290,12 +287,12 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
 
                           {/* Soal */}
                           <div className="space-y-2">
-                            <p className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                            <p className="text-xs font-semibold text-muted">
                               Soal
                             </p>
-                            <p className="text-sm text-[#0F172A] dark:text-[#F1F5F9]">{ex.soal}</p>
+                            <p className="text-sm text-ink">{ex.soal}</p>
                             {ex.soalLatex && (
-                              <div className="rounded-lg bg-[#F8FAFC] dark:bg-[#161B22] px-3 py-2 border border-[#E2E8F0] dark:border-[#262F3D]">
+                              <div className="rounded-lg bg-subtle px-3 py-2 border border-hairline">
                                 <MathRenderer latex={ex.soalLatex} displayMode />
                               </div>
                             )}
@@ -303,30 +300,30 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
 
                           {/* Diketahui & Ditanya */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                            <div className="rounded-lg bg-[#F8FAFC] dark:bg-[#161B22] border border-[#E2E8F0] dark:border-[#262F3D] p-3">
-                              <span className="font-semibold text-[#475569] dark:text-[#94A3B8] block mb-1">
+                            <div className="rounded-lg bg-subtle border border-hairline p-3">
+                              <span className="font-semibold text-muted block mb-1">
                                 Diketahui
                               </span>
-                              <ul className="space-y-0.5 text-[#0F172A] dark:text-[#F1F5F9]">
+                              <ul className="space-y-0.5 text-ink">
                                 {ex.diketahui.map((d, i) => (
                                   <li key={i}>• {d}</li>
                                 ))}
                               </ul>
                             </div>
-                            <div className="rounded-lg bg-[#F8FAFC] dark:bg-[#161B22] border border-[#E2E8F0] dark:border-[#262F3D] p-3">
-                              <span className="font-semibold text-[#475569] dark:text-[#94A3B8] block mb-1">
+                            <div className="rounded-lg bg-subtle border border-hairline p-3">
+                              <span className="font-semibold text-muted block mb-1">
                                 Ditanya
                               </span>
-                              <p className="text-[#0F172A] dark:text-[#F1F5F9]">{ex.ditanya}</p>
+                              <p className="text-ink">{ex.ditanya}</p>
                             </div>
                           </div>
 
                           {/* Rumus / Hukum yang Dipakai */}
-                          <div className="rounded-lg bg-[#F8FAFC] dark:bg-[#161B22] border border-[#E2E8F0] dark:border-[#262F3D] p-3 space-y-1.5">
-                            <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8] block">
+                          <div className="rounded-lg bg-subtle border border-hairline p-3 space-y-1.5">
+                            <span className="text-xs font-semibold text-muted block">
                               Rumus / Hukum yang Dipakai
                             </span>
-                            <p className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                            <p className="text-xs font-medium text-ink">
                               {ex.rumusDipakai}
                             </p>
                             {ex.rumusLatex && (
@@ -336,28 +333,28 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
 
                           {/* Cara Hitung Langkah demi Langkah */}
                           <div className="space-y-2.5">
-                            <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8] block">
+                            <span className="text-xs font-semibold text-muted block">
                               Cara Hitung Langkah demi Langkah
                             </span>
                             {ex.langkah.map((step) => (
                               <div
                                 key={step.stepNumber}
-                                className="rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] p-3 space-y-1.5"
+                                className="rounded-lg border border-hairline p-3 space-y-1.5"
                               >
                                 <div className="flex items-center gap-2">
-                                  <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#0F6B4E]/12 font-mono text-[11px] font-bold text-[#0F6B4E] dark:text-[#6EE7B7]">
+                                  <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-accent/10 font-mono text-[11px] font-bold text-accent-emphasis">
                                     {step.stepNumber}
                                   </span>
-                                  <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                                  <span className="text-xs font-bold text-ink">
                                     {step.title}
                                   </span>
                                 </div>
                                 {step.formulaLatex && (
-                                  <div className="rounded bg-[#F8FAFC] dark:bg-[#161B22] px-2.5 py-1.5">
+                                  <div className="rounded bg-subtle px-2.5 py-1.5">
                                     <MathRenderer latex={step.formulaLatex} displayMode />
                                   </div>
                                 )}
-                                <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                                <p className="text-xs text-muted leading-relaxed">
                                   {step.explanation}
                                 </p>
                               </div>
@@ -365,11 +362,11 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                           </div>
 
                           {/* Boxed Final Answer */}
-                          <div className="rounded-xl border border-[#0F6B4E] bg-[#0F6B4E]/8 dark:bg-[#10B981]/14 p-3.5 space-y-1">
-                            <span className="text-[11px] font-bold text-[#0F6B4E] dark:text-[#6EE7B7]">
+                          <div className="rounded-xl border border-accent bg-accent-soft p-3.5 space-y-1">
+                            <span className="text-[11px] font-bold text-accent-emphasis">
                               Jawaban Akhir
                             </span>
-                            <p className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                            <p className="text-sm font-bold text-ink">
                               {ex.jawabanAkhir}
                             </p>
                             {ex.jawabanLatex && (
@@ -395,7 +392,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                 <ConceptMapTree
                   root={topic.conceptMap}
                   onSelectNodeCheckpoint={(nodeTitle) =>
-                    onUpdateCheckpointSection(`Peta Konsep: ${nodeTitle}`, 72)
+                    onUpdateCheckpointSection(`Peta Konsep: ${nodeTitle}`)
                   }
                 />
               </motion.div>
@@ -426,10 +423,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                   quiz={topic.quiz}
                   masteredCardIds={masteredCardIds}
                   onMarkCardStatus={onMarkCardStatus}
-                  onQuizProgress={(correct, total) => {
-                    const pct = total > 0 ? Math.round(70 + (correct / total) * 30) : 85;
-                    onUpdateCheckpointSection(`Kuis (${correct}/${total} Benar)`, pct);
-                  }}
+                  onQuizProgress={onQuizProgress}
                 />
               </motion.div>
             )}
@@ -441,7 +435,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
           <div
             role="tablist"
             aria-label="Studio ngoding dan visualisasi"
-            className="grid grid-cols-2 gap-1 rounded-xl bg-[#F8FAFC] dark:bg-[#0E1116] p-1 border border-[#E2E8F0] dark:border-[#262F3D]"
+            className="grid grid-cols-2 gap-1 rounded-xl bg-subtle p-1 border border-hairline"
           >
             {RIGHT_TABS.map((tab) => {
               const active = rightTab === tab.id;
@@ -454,15 +448,15 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                   onClick={() => setRightTab(tab.id)}
                   className={`relative rounded-lg px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                     active
-                      ? 'text-[#0F172A] dark:text-[#F1F5F9]'
-                      : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                      ? 'text-ink'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="studioRightTabPill"
                       transition={GLIDE_1S}
-                      className="absolute inset-0 rounded-lg bg-white dark:bg-[#1E2633] border border-[#E2E8F0] dark:border-[#334155] shadow-xs"
+                      className="absolute inset-0 rounded-lg bg-surface border border-hairline dark:border-strong shadow-xs"
                       aria-hidden="true"
                     />
                   )}
