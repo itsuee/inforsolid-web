@@ -44,6 +44,9 @@ export interface KisiKisiItem {
   priority: 'Wajib Keluar' | 'Sering Jadi Jebakan' | 'Konsep Kunci';
   weightPercent: number;
   notes: string;
+  coreMaterial?: string[];
+  keyFormula?: string;
+  memoryHook?: string;
 }
 
 export interface LecturerTrap {

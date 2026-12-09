@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, CheckCircle2, HelpCircle, RotateCw, X } from 'lucide-react';
 import type { FlashcardItem, QuizQuestion } from '../../types/study';
-import { MathRenderer } from '../MathRenderer';
+import { MathRenderer, RichMathText } from '../MathRenderer';
 
 interface LatihanHafalanTabProps {
   flashcards: FlashcardItem[];
@@ -118,15 +118,21 @@ export const LatihanHafalanTab: React.FC<LatihanHafalanTabProps> = ({
                     </span>
                   </div>
                   <div className="space-y-2 text-center">
-                    <p className="text-base font-bold text-ink">{currentCard.front}</p>
+                    <p className="text-base font-bold text-ink">
+                      <RichMathText text={currentCard.front} />
+                    </p>
                     {currentCard.frontLatex && (
                       <MathRenderer latex={currentCard.frontLatex} displayMode />
                     )}
                   </div>
                   <p className="text-center text-xs text-muted">
-                    {currentCard.hint
-                      ? `Petunjuk: ${currentCard.hint}`
-                      : 'Klik kartu untuk melihat jawaban'}
+                    {currentCard.hint ? (
+                      <>
+                        Petunjuk: <RichMathText text={currentCard.hint} />
+                      </>
+                    ) : (
+                      'Klik kartu untuk melihat jawaban'
+                    )}
                   </p>
                 </div>
 
@@ -146,7 +152,9 @@ export const LatihanHafalanTab: React.FC<LatihanHafalanTabProps> = ({
                     </span>
                   </div>
                   <div className="space-y-2 text-center">
-                    <p className="text-base font-semibold text-ink">{currentCard.back}</p>
+                    <p className="text-base font-semibold text-ink">
+                      <RichMathText text={currentCard.back} />
+                    </p>
                     {currentCard.backLatex && (
                       <MathRenderer latex={currentCard.backLatex} displayMode />
                     )}
@@ -206,7 +214,7 @@ export const LatihanHafalanTab: React.FC<LatihanHafalanTabProps> = ({
                   className="space-y-3 rounded-xl border border-hairline bg-surface p-4"
                 >
                   <p className="text-sm font-semibold text-ink">
-                    {qIdx + 1}. {q.question}
+                    {qIdx + 1}. <RichMathText text={q.question} />
                   </p>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {q.options.map((opt, oIdx) => {
@@ -231,7 +239,9 @@ export const LatihanHafalanTab: React.FC<LatihanHafalanTabProps> = ({
                           aria-pressed={isPicked}
                           className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${cls}`}
                         >
-                          <span>{opt}</span>
+                          <span>
+                            <RichMathText text={opt} />
+                          </span>
                           {answered && isRightOpt && (
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           )}
@@ -253,7 +263,7 @@ export const LatihanHafalanTab: React.FC<LatihanHafalanTabProps> = ({
                       <span className="font-semibold">
                         {isCorrect ? 'Tepat! ' : 'Belum tepat. '}
                       </span>
-                      {q.explanation}
+                      <RichMathText text={q.explanation} />
                     </div>
                   )}
                 </div>

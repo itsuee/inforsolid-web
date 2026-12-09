@@ -8,7 +8,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { MathRenderer } from './MathRenderer';
+import { MathRenderer, RichMathText } from './MathRenderer';
 import { postApiJson } from '../utils/apiClient';
 
 interface LensaSolution {
@@ -53,6 +53,13 @@ export const LensaSoalView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [solution, setSolution] = useState<LensaSolution | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const solveAbortRef = useRef<AbortController | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      solveAbortRef.current?.abort();
+    };
+  }, []);
 
   const handleImagePick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -73,23 +80,36 @@ export const LensaSoalView: React.FC = () => {
 
   const handleSolve = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     if (!questionText.trim() && !imageBase64) {
       setError('Unggah foto soal atau tulis teks soal terlebih dahulu.');
       return;
     }
+    solveAbortRef.current?.abort();
+    const controller = new AbortController();
+    solveAbortRef.current = controller;
+
     setLoading(true);
     setError(null);
     try {
-      const data = await postApiJson<LensaSolution>('/api/lensa/solve', {
-        questionText: questionText.trim() || undefined,
-        imageBase64: imageBase64 || undefined,
-        mimeType: mimeType || undefined,
-      });
+      const data = await postApiJson<LensaSolution>(
+        '/api/lensa/solve',
+        {
+          questionText: questionText.trim() || undefined,
+          imageBase64: imageBase64 || undefined,
+          mimeType: mimeType || undefined,
+        },
+        { signal: controller.signal, timeoutMs: 45000, retries: 1 }
+      );
+      if (controller.signal.aborted) return;
       setSolution(data);
     } catch (err) {
+      if (controller.signal.aborted) return;
       setError(err instanceof Error ? err.message : 'Terjadi kesalahan saat menganalisa soal.');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
@@ -230,7 +250,7 @@ export const LensaSoalView: React.FC = () => {
                     {solution.detectedTopic}
                   </p>
                   <p className="text-base font-bold text-ink">
-                    {solution.problemSummary}
+                    <RichMathText text={solution.problemSummary} />
                   </p>
                 </div>
 
@@ -240,8 +260,10 @@ export const LensaSoalView: React.FC = () => {
                       Diketahui
                     </p>
                     <ul className="space-y-1 text-ink">
-                      {solution.diketahui.map((d, idx) => (
-                        <li key={idx}>• {d}</li>
+                      {(solution.diketahui ?? []).map((d, idx) => (
+                        <li key={idx}>
+                          • <RichMathText text={d} />
+                        </li>
                       ))}
                     </ul>
                   </div>
@@ -249,7 +271,9 @@ export const LensaSoalView: React.FC = () => {
                     <p className="text-xs font-semibold text-muted mb-1.5">
                       Ditanya
                     </p>
-                    <p className="text-ink">{solution.ditanya}</p>
+                    <p className="text-ink">
+                      <RichMathText text={solution.ditanya} />
+                    </p>
                   </div>
                 </div>
 
@@ -258,7 +282,7 @@ export const LensaSoalView: React.FC = () => {
                     Rumus / Hukum yang Dipakai
                   </p>
                   <p className="text-sm font-medium text-ink">
-                    {solution.rumusDipakai}
+                    <RichMathText text={solution.rumusDipakai} />
                   </p>
                   {solution.rumusLatex && (
                     <div className="pt-1">
@@ -271,7 +295,7 @@ export const LensaSoalView: React.FC = () => {
                   <h3 className="text-sm font-bold text-ink">
                     Cara Hitung Langkah demi Langkah
                   </h3>
-                  {solution.langkah.map((step) => (
+                  {(solution.langkah ?? []).map((step) => (
                     <div
                       key={step.stepNumber}
                       className="rounded-xl border border-hairline p-4 space-y-2"
@@ -281,7 +305,7 @@ export const LensaSoalView: React.FC = () => {
                           {step.stepNumber}
                         </span>
                         <span className="text-sm font-semibold text-ink">
-                          {step.title}
+                          <RichMathText text={step.title} />
                         </span>
                       </div>
                       {step.formulaLatex && (
@@ -289,8 +313,8 @@ export const LensaSoalView: React.FC = () => {
                           <MathRenderer latex={step.formulaLatex} displayMode />
                         </div>
                       )}
-                      <p className="text-sm text-muted">
-                        {step.explanation}
+                      <p className="text-sm leading-relaxed text-muted">
+                        <RichMathText text={step.explanation} />
                       </p>
                     </div>
                   ))}
@@ -302,7 +326,7 @@ export const LensaSoalView: React.FC = () => {
                     <span>Jawaban Akhir</span>
                   </div>
                   <p className="text-base font-bold text-ink">
-                    {solution.jawabanAkhir}
+                    <RichMathText text={solution.jawabanAkhir} />
                   </p>
                   {solution.jawabanLatex && (
                     <MathRenderer latex={solution.jawabanLatex} displayMode />
@@ -313,7 +337,9 @@ export const LensaSoalView: React.FC = () => {
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-gold" />
                   <div>
                     <span className="font-semibold block mb-0.5">Jebakan yang Perlu Dihindari</span>
-                    <span>{solution.commonMistakeWarning}</span>
+                    <span>
+                      <RichMathText text={solution.commonMistakeWarning} />
+                    </span>
                   </div>
                 </div>
               </motion.div>

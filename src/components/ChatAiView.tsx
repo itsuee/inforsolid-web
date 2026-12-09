@@ -56,14 +56,25 @@ export const ChatAiView: React.FC<ChatAiViewProps> = ({ userName }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const feedEndRef = useRef<HTMLDivElement | null>(null);
+  const chatAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     feedEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, loading]);
 
+  useEffect(() => {
+    return () => {
+      chatAbortRef.current?.abort();
+    };
+  }, []);
+
   const sendMessage = async (textToSend: string) => {
     const trimmed = textToSend.trim();
     if (!trimmed || loading) return;
+
+    chatAbortRef.current?.abort();
+    const controller = new AbortController();
+    chatAbortRef.current = controller;
 
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
@@ -79,10 +90,15 @@ export const ChatAiView: React.FC<ChatAiViewProps> = ({ userName }) => {
     setLoading(true);
 
     try {
-      const data = await postApiJson<{ reply: string }>('/api/chat', {
-        history: messages.map((m) => ({ role: m.role, text: m.text })),
-        message: trimmed,
-      });
+      const data = await postApiJson<{ reply: string }>(
+        '/api/chat',
+        {
+          history: messages.map((m) => ({ role: m.role, text: m.text })),
+          message: trimmed,
+        },
+        { signal: controller.signal, timeoutMs: 30000, retries: 1 }
+      );
+      if (controller.signal.aborted) return;
       setMessages((prev) => [
         ...prev,
         {
@@ -93,9 +109,12 @@ export const ChatAiView: React.FC<ChatAiViewProps> = ({ userName }) => {
         },
       ]);
     } catch (err) {
+      if (controller.signal.aborted) return;
       setError(err instanceof Error ? err.message : 'Gagal menghubungi server.');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
@@ -111,6 +130,8 @@ export const ChatAiView: React.FC<ChatAiViewProps> = ({ userName }) => {
         <button
           type="button"
           onClick={() => {
+            chatAbortRef.current?.abort();
+            setLoading(false);
             setMessages(buildWelcome());
             setError(null);
           }}

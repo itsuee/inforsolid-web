@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Maximize2, Minus, Plus, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { ConceptNode } from '../../types/study';
 import { layoutConceptTree, type PositionedConceptNode } from '../../utils/studyLogic';
+import { RichMathText } from '../MathRenderer';
 
 interface ConceptMapTreeProps {
   root: ConceptNode;
@@ -152,7 +153,7 @@ export const ConceptMapTree: React.FC<ConceptMapTreeProps> = ({
                     }`}
                   >
                     <span className="line-clamp-2 text-xs font-bold leading-snug text-ink">
-                      {node.title}
+                      <RichMathText text={node.title} />
                     </span>
                     {node.tag && (
                       <span className="mt-0.5 font-mono text-[10px] text-accent-emphasis">
@@ -201,8 +202,12 @@ export const ConceptMapTree: React.FC<ConceptMapTreeProps> = ({
               <p className="text-xs font-semibold text-accent-emphasis">
                 Detail Simpul{selectedNode.tag ? ` · ${selectedNode.tag}` : ''}
               </p>
-              <h4 className="text-sm font-bold text-ink">{selectedNode.title}</h4>
-              <p className="text-sm leading-relaxed text-muted">{selectedNode.summary}</p>
+              <h4 className="text-sm font-bold text-ink">
+                <RichMathText text={selectedNode.title} />
+              </h4>
+              <p className="text-sm leading-relaxed text-muted">
+                <RichMathText text={selectedNode.summary} />
+              </p>
             </div>
             <button
               type="button"

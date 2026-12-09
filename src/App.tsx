@@ -418,6 +418,7 @@ export default function App() {
   };
 
   const handleStartTopicQuery = async (query: string, attachmentText?: string) => {
+    if (isGenerating) return;
     // If no custom attachment is provided and the query clearly matches a curated topic, open it directly
     if (!attachmentText) {
       const matched = findSeedTopicByQuery(query);
@@ -439,11 +440,15 @@ export default function App() {
           ? 'Kisi-Kisi & Soal Prediksi UAS'
           : undefined;
 
-      const generated = await postApiJson<StudyTopicData>('/api/study/generate', {
-        topicQuery: query,
-        modeFocus: modeLabel,
-        attachmentContext: attachmentText,
-      });
+      const generated = await postApiJson<StudyTopicData>(
+        '/api/study/generate',
+        {
+          topicQuery: query,
+          modeFocus: modeLabel,
+          attachmentContext: attachmentText,
+        },
+        { timeoutMs: 50000, retries: 1 }
+      );
       setCustomTopics((prev) => ({ ...prev, [generated.id]: generated }));
       openTopic(generated);
     } catch (err) {
@@ -665,6 +670,7 @@ export default function App() {
     }
 
     if (activeTopic) {
+      const isCustomTopic = Boolean(customTopics[activeTopic.id] && !SEED_TOPICS[activeTopic.id]);
       return (
         <motion.div
           key={`view-study-${activeTopic.id}`}
@@ -681,6 +687,14 @@ export default function App() {
             onUpdateCheckpointSection={handleUpdateCheckpointSection}
             onQuizProgress={handleQuizProgress}
             onMarkCardStatus={handleMarkCardStatus}
+            onRegenerateTopic={
+              isCustomTopic
+                ? () => {
+                    void handleStartTopicQuery(activeTopic.title);
+                  }
+                : undefined
+            }
+            isRegenerating={isGenerating}
           />
         </motion.div>
       );

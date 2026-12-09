@@ -18,7 +18,12 @@ import {
 } from 'lucide-react';
 import type { CodeLanguage, StudyTopicData } from '../../types/study';
 import { clampTraceStep } from '../../utils/studyLogic';
-import { checkChallengeAnswer, runJsInSandbox, type SandboxResult } from '../../utils/codeSandbox';
+import {
+  checkChallengeAnswer,
+  runJsInSandbox,
+  tokenizeCodeLine,
+  type SandboxResult,
+} from '../../utils/codeSandbox';
 import { postApiJson } from '../../utils/apiClient';
 
 interface CodeTraceStudioProps {
@@ -39,26 +44,31 @@ const SMOOTH_1S = {
 };
 
 function highlightTokens(line: string): React.ReactNode {
-  const keywords =
-    /\b(int|double|void|return|using|namespace|std|include|for|while|if|else|def|print|const|let|function|console|ALGORITMA|DEKLARASI|MULAI|SELESAI|UNTUK|SAMPAI|LAKUKAN|TULIS|AND|OR|NOT)\b/g;
-  const parts = line.split(keywords);
-  return parts.map((part, idx) => {
-    if (keywords.test(part)) {
-      keywords.lastIndex = 0;
+  const tokens = tokenizeCodeLine(line);
+  if (tokens.length === 0) return ' ';
+  return tokens.map((token, idx) => {
+    if (token.kind === 'keyword') {
       return (
-        <span key={idx} className="text-emerald-400 font-medium">
-          {part}
+        <span key={idx} className="font-medium text-emerald-400">
+          {token.text}
         </span>
       );
     }
-    if (/^\s*(\/\/|#)/.test(part)) {
+    if (token.kind === 'comment') {
       return (
-        <span key={idx} className="text-slate-400 italic">
-          {part}
+        <span key={idx} className="italic text-slate-400">
+          {token.text}
         </span>
       );
     }
-    return <span key={idx}>{part}</span>;
+    if (token.kind === 'string') {
+      return (
+        <span key={idx} className="text-amber-300">
+          {token.text}
+        </span>
+      );
+    }
+    return <span key={idx}>{token.text}</span>;
   });
 }
 
@@ -86,20 +96,43 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
   const [aiReviewLoading, setAiReviewLoading] = useState(false);
   const [aiReviewText, setAiReviewText] = useState<string | null>(null);
   const [aiReviewError, setAiReviewError] = useState<string | null>(null);
+  const reviewAbortRef = React.useRef<AbortController | null>(null);
 
   useEffect(() => {
+    reviewAbortRef.current?.abort();
+    setActiveLang(codeStudio.primaryLanguage || 'cpp');
     setStepIndex(0);
     setIsPlayingTrace(false);
-    setScratchCode(codeStudio.scratchpadStarterJs);
+    setScratchCode(codeStudio.scratchpadStarterJs || 'console.log("Siap diuji");');
     setSandboxResult(null);
     setSelectedChallengeIdx(0);
     setChallengeInput('');
     setChallengeStatus('idle');
+    setAiReviewLoading(false);
     setAiReviewText(null);
     setAiReviewError(null);
   }, [topicTitle, codeStudio]);
 
-  const traceSteps = codeStudio.traceSteps;
+  useEffect(() => {
+    return () => {
+      reviewAbortRef.current?.abort();
+    };
+  }, []);
+
+  const primaryLang = codeStudio.primaryLanguage || 'cpp';
+  const activeVariant =
+    codeStudio.variants?.[activeLang] ??
+    codeStudio.variants?.[primaryLang] ??
+    codeStudio.variants?.cpp ??
+    Object.values(codeStudio.variants ?? {})[0] ?? {
+      language: 'cpp' as const,
+      label: 'C++',
+      code: '',
+    };
+
+  const traceSteps = activeVariant.traceSteps ?? codeStudio.traceSteps ?? [];
+  const isTraceAlignedWithActiveLang =
+    Boolean(activeVariant.traceSteps) || activeLang === primaryLang;
   const safeStepIdx = clampTraceStep(traceSteps, stepIndex);
   const currentTrace = traceSteps[safeStepIdx];
 
@@ -117,8 +150,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
     return () => window.clearInterval(timer);
   }, [isPlayingTrace, traceSteps.length]);
 
-  const activeVariant = codeStudio.variants[activeLang] ?? codeStudio.variants.cpp;
-  const codeLines = useMemo(() => activeVariant.code.split('\n'), [activeVariant.code]);
+  const codeLines = useMemo(() => (activeVariant.code || '').split('\n'), [activeVariant.code]);
 
   const handleCopy = async () => {
     try {
@@ -131,13 +163,24 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
   };
 
   const handleRunScratchpad = async () => {
+    if (sandboxRunning) return;
     setSandboxRunning(true);
-    const result = await runJsInSandbox(scratchCode);
-    setSandboxResult(result);
-    setSandboxRunning(false);
+    try {
+      const result = await runJsInSandbox(scratchCode);
+      setSandboxResult(result);
+    } catch (err) {
+      setSandboxResult({
+        ok: false,
+        outputLines: [],
+        error: err instanceof Error ? err.message : 'Gagal menjalankan sandbox kode.',
+        durationMs: 0,
+      });
+    } finally {
+      setSandboxRunning(false);
+    }
   };
 
-  const challenges = codeStudio.challenges;
+  const challenges = codeStudio.challenges ?? [];
   const activeChallenge = challenges[selectedChallengeIdx];
 
   const handleVerifyChallenge = () => {
@@ -148,6 +191,10 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
 
   const handleAskAiReview = async () => {
     if (!activeChallenge || !challengeInput.trim()) return;
+    reviewAbortRef.current?.abort();
+    const controller = new AbortController();
+    reviewAbortRef.current = controller;
+
     setAiReviewLoading(true);
     setAiReviewText(null);
     setAiReviewError(null);
@@ -157,23 +204,31 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
         feedback?: string;
         hint?: string;
         simulatedOutput?: string;
-      }>('/api/study/code-review', {
-        topicTitle,
-        challengePrompt: `${activeChallenge.prompt}\nKode:\n${activeChallenge.code}`,
-        studentCodeOrAnswer: challengeInput,
-        language: activeChallenge.language,
-        expectedAnswer: activeChallenge.expectedAnswer,
-      });
+      }>(
+        '/api/study/code-review',
+        {
+          topicTitle,
+          challengePrompt: `${activeChallenge.prompt}\nKode:\n${activeChallenge.code}`,
+          studentCodeOrAnswer: challengeInput,
+          language: activeChallenge.language,
+          expectedAnswer: activeChallenge.expectedAnswer,
+        },
+        { signal: controller.signal, timeoutMs: 30000, retries: 1 }
+      );
+      if (controller.signal.aborted) return;
       const feedbackText = data.feedback || 'Evaluasi selesai.';
       const outputText = data.simulatedOutput ? ` Output: ${data.simulatedOutput}.` : '';
       const hintText = data.hint ? ` Petunjuk: ${data.hint}` : '';
       setAiReviewText(`${feedbackText}${outputText}${hintText}`);
     } catch (err) {
+      if (controller.signal.aborted) return;
       setAiReviewError(
         err instanceof Error ? err.message : 'Gagal menghubungi asisten review kode.'
       );
     } finally {
-      setAiReviewLoading(false);
+      if (!controller.signal.aborted) {
+        setAiReviewLoading(false);
+      }
     }
   };
 
@@ -230,7 +285,9 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
           {codeLines.map((line, i) => {
             const lineNum = i + 1;
             const isActiveTraceLine =
-              activeLang === 'cpp' && currentTrace && currentTrace.activeLine === lineNum;
+              isTraceAlignedWithActiveLang &&
+              currentTrace &&
+              currentTrace.activeLine === lineNum;
             return (
               <div
                 key={lineNum}
@@ -241,7 +298,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
                 <span className="w-6 text-right select-none text-slate-500 tabular-nums shrink-0">
                   {lineNum}
                 </span>
-                <pre className="whitespace-pre text-slate-100">{highlightTokens(line) || ' '}</pre>
+                <pre className="whitespace-pre text-slate-100">{highlightTokens(line)}</pre>
               </div>
             );
           })}
@@ -258,6 +315,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
               </h4>
               <p className="font-mono text-[11px] text-[#0F6B4E] dark:text-[#6EE7B7] tabular-nums">
                 Langkah {safeStepIdx + 1}/{traceSteps.length} · Baris #{currentTrace.activeLine}
+                {!isTraceAlignedWithActiveLang ? ` (acuan ${primaryLang.toUpperCase()})` : ''}
               </p>
             </div>
 
@@ -334,7 +392,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {currentTrace.variables.map((v) => (
+                {(currentTrace.variables ?? []).map((v) => (
                   <tr
                     key={v.name}
                     className={`border-b last:border-b-0 border-[#E2E8F0] dark:border-[#262F3D] ${
@@ -355,13 +413,13 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
           </div>
 
           {/* Visual Array / Pointer Memory Diagram */}
-          {currentTrace.memoryCells.length > 0 && (
+          {(currentTrace.memoryCells ?? []).length > 0 && (
             <div className="space-y-1.5">
               <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
                 Diagram Memori RAM
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {currentTrace.memoryCells.map((cell) => (
+                {(currentTrace.memoryCells ?? []).map((cell) => (
                   <div
                     key={cell.label + cell.address}
                     className={`rounded-lg border p-2 font-mono text-xs transition-colors ${
@@ -481,9 +539,11 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
                   key={ch.id}
                   type="button"
                   onClick={() => {
+                    reviewAbortRef.current?.abort();
                     setSelectedChallengeIdx(idx);
                     setChallengeInput('');
                     setChallengeStatus('idle');
+                    setAiReviewLoading(false);
                     setAiReviewText(null);
                     setAiReviewError(null);
                   }}
@@ -507,7 +567,13 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
             <code>{activeChallenge.code}</code>
           </pre>
 
-          <div className="flex flex-col sm:flex-row gap-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleVerifyChallenge();
+            }}
+            className="flex flex-col sm:flex-row gap-2"
+          >
             <label htmlFor="challenge-answer-input" className="sr-only">
               Jawaban tantangan kode
             </label>
@@ -523,8 +589,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
               className="flex-1 rounded-lg border border-[#E2E8F0] dark:border-[#262F3D] bg-[#F8FAFC] dark:bg-[#0E1116] px-3 py-1.5 font-mono text-xs text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#0F6B4E] focus:outline-none"
             />
             <button
-              type="button"
-              onClick={handleVerifyChallenge}
+              type="submit"
               className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#0F6B4E] hover:bg-[#0B533C] px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap"
             >
               <Code2 className="w-3.5 h-3.5" />
@@ -544,7 +609,7 @@ export const CodeTraceStudio: React.FC<CodeTraceStudioProps> = ({
               )}
               <span>Review AI</span>
             </button>
-          </div>
+          </form>
 
           {challengeStatus === 'correct' && (
             <p className="text-xs font-semibold text-[#0F6B4E] dark:text-[#6EE7B7]">

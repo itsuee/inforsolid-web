@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import katex from 'katex';
+import { parseFormulaItems, segmentRichMath } from '../utils/mathFormat';
 
 interface MathRendererProps {
   latex?: string;
@@ -34,45 +35,25 @@ export const MathRenderer: React.FC<MathRendererProps> = ({
 
   return (
     <span
-      className={`inline-block max-w-full align-middle ${displayMode ? 'block w-full overflow-x-auto' : ''} ${className}`}
+      className={`inline-block max-w-full align-middle ${displayMode ? 'block w-full overflow-x-auto py-0.5' : ''} ${className}`}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
 };
 
 interface RichMathTextProps {
-  text: string;
+  text?: string;
   className?: string;
 }
 
 /**
- * Splits prose containing inline $...$ or block $$...$$ LaTeX delimiters and renders safely with KaTeX.
+ * Splits prose containing $...$, $$...$$, \(...\), \[...\], or unwrapped LaTeX commands/matrices
+ * and renders math segments cleanly with KaTeX.
  */
-export const RichMathText: React.FC<RichMathTextProps> = ({ text, className = '' }) => {
-  const segments = useMemo(() => {
-    const parts: Array<{ type: 'text' | 'block' | 'inline'; content: string }> = [];
-    const regex = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g;
-    let lastIndex = 0;
-    let match: RegExpExecArray | null;
+export const RichMathText: React.FC<RichMathTextProps> = ({ text = '', className = '' }) => {
+  const segments = useMemo(() => segmentRichMath(text), [text]);
 
-    while ((match = regex.exec(text)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push({ type: 'text', content: text.slice(lastIndex, match.index) });
-      }
-      const token = match[0];
-      if (token.startsWith('$$') && token.endsWith('$$')) {
-        parts.push({ type: 'block', content: token.slice(2, -2) });
-      } else {
-        parts.push({ type: 'inline', content: token.slice(1, -1) });
-      }
-      lastIndex = regex.lastIndex;
-    }
-
-    if (lastIndex < text.length) {
-      parts.push({ type: 'text', content: text.slice(lastIndex) });
-    }
-    return parts;
-  }, [text]);
+  if (!text) return null;
 
   return (
     <span className={className}>
@@ -85,10 +66,58 @@ export const RichMathText: React.FC<RichMathTextProps> = ({ text, className = ''
             key={i}
             latex={seg.content}
             displayMode={seg.type === 'block'}
-            className="mx-0.5"
+            className={seg.type === 'block' ? 'my-1.5' : 'mx-0.5'}
           />
         );
       })}
     </span>
+  );
+};
+
+interface FormulaDisplayProps {
+  formula: string;
+}
+
+/**
+ * Smart renderer for `keyFormula` strips: renders LaTeX formulas (matrices, vectors, derivatives)
+ * with KaTeX symbols while keeping programming syntax (C++/Python) in crisp monospace.
+ */
+export const FormulaDisplay: React.FC<FormulaDisplayProps> = ({ formula }) => {
+  const items = useMemo(() => parseFormulaItems(formula), [formula]);
+
+  if (items.length === 0) return null;
+
+  const hasMath = items.some((item) => item.kind === 'math' || item.kind === 'rich');
+
+  if (!hasMath) {
+    return (
+      <div className="overflow-x-auto rounded-lg border border-hairline bg-surface px-3 py-2 font-mono text-xs text-ink">
+        {formula}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 overflow-x-auto rounded-lg border border-hairline bg-surface px-3.5 py-2.5 text-sm text-ink">
+      {items.map((item, idx) => (
+        <React.Fragment key={idx}>
+          {idx > 0 && (
+            <span className="select-none text-faint" aria-hidden="true">
+              ·
+            </span>
+          )}
+          {item.kind === 'math' ? (
+            <MathRenderer
+              latex={item.content}
+              displayMode={item.content.includes('\\begin{')}
+            />
+          ) : item.kind === 'rich' ? (
+            <RichMathText text={item.content} className="text-xs sm:text-sm" />
+          ) : (
+            <code className="font-mono text-xs text-ink">{item.content}</code>
+          )}
+        </React.Fragment>
+      ))}
+    </div>
   );
 };

@@ -9,48 +9,30 @@ import {
   generateStudyTopic,
   reviewStudentCode,
   solveLensaProblem,
-} from './api/_gemini.ts';
+} from './api/_gemini.js';
+import { extractErrorDetails } from './api/_utils.js';
 
 const ALLOWED_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
-
-function extractErrorDetails(err: unknown): { status: number; message: string } {
-  if (err && typeof err === 'object') {
-    const e = err as { status?: number; message?: string };
-    let status = typeof e.status === 'number' && e.status >= 400 ? e.status : 500;
-    let message = e.message || 'Terjadi kesalahan pada server.';
-
-    const trimmed = message.trim();
-    if (trimmed.startsWith('{')) {
-      try {
-        const parsed = JSON.parse(trimmed) as {
-          error?: { code?: number; message?: string; status?: string };
-        };
-        if (parsed.error) {
-          if (typeof parsed.error.code === 'number' && parsed.error.code >= 400) {
-            status = parsed.error.code;
-          }
-          if (parsed.error.status === 'UNAVAILABLE' || status === 503) {
-            message =
-              'Layanan AI sedang sibuk (antrean tinggi sementara). Silakan coba klik ulang beberapa detik lagi.';
-          } else if (parsed.error.message) {
-            message = parsed.error.message;
-          }
-        }
-      } catch {
-        // keep original message
-      }
-    }
-
-    return { status, message };
-  }
-  return { status: 500, message: 'Terjadi kesalahan yang tidak diketahui.' };
-}
 
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
 
   app.use(express.json({ limit: '10mb' }));
+  app.use(
+    (
+      err: unknown,
+      _req: Request,
+      res: Response,
+      next: (e?: unknown) => void
+    ) => {
+      if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.parse.failed') {
+        res.status(400).json({ error: 'Format JSON permintaan tidak valid.' });
+        return;
+      }
+      next(err);
+    }
+  );
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true, hasGeminiKey: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY') });

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Lightbulb } from 'lucide-react';
 import type { StudyTopicData } from '../../types/study';
-import { MathRenderer } from '../MathRenderer';
+import { FormulaDisplay, MathRenderer, RichMathText } from '../MathRenderer';
 
 interface PrediksiUasTabProps {
   prediksi: StudyTopicData['prediksiUas'];
@@ -35,6 +35,10 @@ export const PrediksiUasTab: React.FC<PrediksiUasTabProps> = ({ prediksi }) => {
     return 'border-accent/25 bg-accent-soft text-accent-emphasis';
   };
 
+  const kisiKisi = prediksi?.kisiKisi ?? [];
+  const lecturerTraps = prediksi?.lecturerTraps ?? [];
+  const simulationQuestions = prediksi?.simulationQuestions ?? [];
+
   return (
     <div className="space-y-6">
       {/* Kisi-kisi prioritas */}
@@ -42,11 +46,11 @@ export const PrediksiUasTab: React.FC<PrediksiUasTabProps> = ({ prediksi }) => {
         <div className="flex items-end justify-between gap-2">
           <h3 className="text-sm font-bold text-ink">Kisi-Kisi Prioritas UAS</h3>
           <span className="font-mono text-[11px] tabular-nums text-faint">
-            {prediksi.kisiKisi.length} butir
+            {kisiKisi.length} butir
           </span>
         </div>
         <div className="space-y-2.5">
-          {prediksi.kisiKisi.map((item, idx) => (
+          {kisiKisi.map((item, idx) => (
             <div
               key={item.id}
               className="space-y-2 rounded-xl border border-hairline bg-subtle p-4"
@@ -56,7 +60,9 @@ export const PrediksiUasTab: React.FC<PrediksiUasTabProps> = ({ prediksi }) => {
                   <span className="font-mono text-xs font-bold text-faint">
                     {String(idx + 1).padStart(2, '0')}
                   </span>
-                  <span className="text-sm font-bold text-ink">{item.subtopic}</span>
+                  <span className="text-sm font-bold text-ink">
+                    <RichMathText text={item.subtopic} />
+                  </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="font-mono text-xs tabular-nums text-muted">
@@ -81,7 +87,41 @@ export const PrediksiUasTab: React.FC<PrediksiUasTabProps> = ({ prediksi }) => {
                   style={{ width: `${Math.max(0, Math.min(100, item.weightPercent))}%` }}
                 />
               </div>
-              <p className="text-xs leading-relaxed text-muted">{item.notes}</p>
+              <p className="text-xs leading-relaxed text-muted">
+                <RichMathText text={item.notes} />
+              </p>
+
+              {(item.coreMaterial?.length || item.keyFormula || item.memoryHook) && (
+                <div className="space-y-2.5 border-t border-hairline pt-2.5">
+                  {item.coreMaterial && item.coreMaterial.length > 0 && (
+                    <ul className="space-y-1.5 text-xs leading-relaxed text-ink">
+                      {item.coreMaterial.map((point, pIdx) => (
+                        <li key={pIdx} className="flex items-start gap-2">
+                          <span
+                            className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            <RichMathText text={point} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {item.keyFormula && <FormulaDisplay formula={item.keyFormula} />}
+
+                  {item.memoryHook && (
+                    <div className="flex items-start gap-2 rounded-lg border border-gold/25 bg-gold-tint px-3 py-2 text-xs leading-relaxed text-ink">
+                      <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
+                      <span>
+                        <strong className="font-semibold text-gold">Ingat cepat:</strong>{' '}
+                        <RichMathText text={item.memoryHook} />
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -94,24 +134,30 @@ export const PrediksiUasTab: React.FC<PrediksiUasTabProps> = ({ prediksi }) => {
           <h3 className="text-sm font-bold text-ink">Jebakan Umum Dosen Saat Ujian</h3>
         </div>
         <div className="space-y-2.5">
-          {prediksi.lecturerTraps.map((trap) => (
+          {lecturerTraps.map((trap) => (
             <div
               key={trap.id}
               className="space-y-2 rounded-xl border border-hairline bg-surface p-4"
             >
-              <p className="text-sm font-bold text-ink">{trap.title}</p>
+              <p className="text-sm font-bold text-ink">
+                <RichMathText text={trap.title} />
+              </p>
               <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
                 <div className="rounded-lg border border-danger/25 bg-danger-tint p-2.5">
                   <span className="mb-0.5 block font-semibold text-danger">
                     Kesalahan Umum
                   </span>
-                  <span className="leading-relaxed text-muted">{trap.wrongHabit}</span>
+                  <span className="leading-relaxed text-muted">
+                    <RichMathText text={trap.wrongHabit} />
+                  </span>
                 </div>
                 <div className="rounded-lg border border-accent/25 bg-accent-soft p-2.5">
                   <span className="mb-0.5 block font-semibold text-accent-emphasis">
                     Cara Benar
                   </span>
-                  <span className="leading-relaxed text-ink">{trap.correctApproach}</span>
+                  <span className="leading-relaxed text-ink">
+                    <RichMathText text={trap.correctApproach} />
+                  </span>
                 </div>
               </div>
             </div>
@@ -122,10 +168,10 @@ export const PrediksiUasTab: React.FC<PrediksiUasTabProps> = ({ prediksi }) => {
       {/* Simulasi soal */}
       <section className="space-y-3">
         <h3 className="text-sm font-bold text-ink">
-          Simulasi Soal Prediksi UAS ({prediksi.simulationQuestions.length} Soal)
+          Simulasi Soal Prediksi UAS ({simulationQuestions.length} Soal)
         </h3>
         <div className="space-y-3">
-          {prediksi.simulationQuestions.map((q, idx) => {
+          {simulationQuestions.map((q, idx) => {
             const isOpen = openQuestionIds.has(q.id);
             return (
               <div
@@ -151,7 +197,9 @@ export const PrediksiUasTab: React.FC<PrediksiUasTabProps> = ({ prediksi }) => {
                   </button>
                 </div>
 
-                <p className="text-sm font-medium leading-relaxed text-ink">{q.question}</p>
+                <p className="text-sm font-medium leading-relaxed text-ink">
+                  <RichMathText text={q.question} />
+                </p>
 
                 {q.questionLatex && (
                   <div className="rounded-lg border border-hairline bg-subtle px-3 py-2">
@@ -175,13 +223,17 @@ export const PrediksiUasTab: React.FC<PrediksiUasTabProps> = ({ prediksi }) => {
                       className="space-y-2 rounded-xl border border-accent/25 bg-accent-soft p-3.5"
                     >
                       <div className="flex items-center gap-1.5 text-xs font-bold text-accent-emphasis">
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                        <span>Jawaban: {q.correctAnswer}</span>
+                        <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>
+                          Jawaban: <RichMathText text={q.correctAnswer} />
+                        </span>
                       </div>
                       {q.solutionLatex && <MathRenderer latex={q.solutionLatex} displayMode />}
                       <ol className="list-inside list-decimal space-y-1 text-xs leading-relaxed text-muted">
-                        {q.solutionSteps.map((step, sIdx) => (
-                          <li key={sIdx}>{step}</li>
+                        {(q.solutionSteps ?? []).map((step, sIdx) => (
+                          <li key={sIdx}>
+                            <RichMathText text={step} />
+                          </li>
                         ))}
                       </ol>
                     </motion.div>

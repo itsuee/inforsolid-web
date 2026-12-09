@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseApiResponse } from './apiClient.ts';
+import { parseApiResponse, postApiJson } from './apiClient.ts';
 
 test('parseApiResponse parses valid 200 JSON responses', async () => {
   const res = new Response(JSON.stringify({ isCorrect: true, feedback: 'Bagus', hint: '-' }), {
@@ -53,4 +53,35 @@ test('parseApiResponse preserves structured backend JSON error message', async (
     () => parseApiResponse(res),
     /GEMINI_API_KEY belum dikonfigurasi\./
   );
+});
+
+test('postApiJson automatically retries transient 503 response and succeeds', async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls += 1;
+    if (calls === 1) {
+      return new Response(JSON.stringify({ error: 'Layanan AI sibuk' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return new Response(JSON.stringify({ ok: true, reply: 'Berhasil' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    const res = await postApiJson<{ ok: boolean; reply: string }>(
+      '/api/chat',
+      { message: 'halo' },
+      { retries: 1, timeoutMs: 5000 }
+    );
+    assert.equal(calls, 2);
+    assert.equal(res.ok, true);
+    assert.equal(res.reply, 'Berhasil');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

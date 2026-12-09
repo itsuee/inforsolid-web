@@ -15,7 +15,7 @@ import type {
   StudyTopicData,
   StudioRightTab,
 } from '../../types/study';
-import { MathRenderer } from '../MathRenderer';
+import { MathRenderer, RichMathText } from '../MathRenderer';
 import { ConceptMapTree } from './ConceptMapTree';
 import { PrediksiUasTab } from './PrediksiUasTab';
 import { LatihanHafalanTab } from './LatihanHafalanTab';
@@ -31,6 +31,8 @@ interface StudyWorkspaceProps {
   onUpdateCheckpointSection: (sectionLabel: string) => void;
   onQuizProgress: (correct: number, total: number) => void;
   onMarkCardStatus: (cardId: string, mastered: boolean) => void;
+  onRegenerateTopic?: () => void;
+  isRegenerating?: boolean;
 }
 
 const LEFT_TABS: Array<{ id: StudyLeftTab; label: string }> = [
@@ -64,19 +66,30 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
   onUpdateCheckpointSection,
   onQuizProgress,
   onMarkCardStatus,
+  onRegenerateTopic,
+  isRegenerating = false,
 }) => {
   const [leftTab, setLeftTab] = useState<StudyLeftTab>('ringkasan');
   const [rightTab, setRightTab] = useState<StudioRightTab>('code_trace');
   const [simplerMode, setSimplerMode] = useState(false);
-  const [examples, setExamples] = useState<CalculationExample[]>(topic.calculationExamples);
+  const [examples, setExamples] = useState<CalculationExample[]>(topic.calculationExamples ?? []);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
+  const moreAbortRef = React.useRef<AbortController | null>(null);
 
   useEffect(() => {
-    setExamples(topic.calculationExamples);
+    moreAbortRef.current?.abort();
+    setExamples(topic.calculationExamples ?? []);
     setSimplerMode(false);
+    setLoadingMore(false);
     setMoreError(null);
   }, [topic]);
+
+  useEffect(() => {
+    return () => {
+      moreAbortRef.current?.abort();
+    };
+  }, []);
 
   // Sync top modeFilter pill selection with matching workspace tab
   useEffect(() => {
@@ -94,6 +107,11 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
   };
 
   const handleLoadMoreExamples = async () => {
+    if (loadingMore) return;
+    moreAbortRef.current?.abort();
+    const controller = new AbortController();
+    moreAbortRef.current = controller;
+
     setLoadingMore(true);
     setMoreError(null);
     try {
@@ -102,15 +120,20 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
         {
           topicTitle: topic.title,
           existingTitles: examples.map((e) => e.title),
-        }
+        },
+        { signal: controller.signal, timeoutMs: 35000, retries: 1 }
       );
+      if (controller.signal.aborted) return;
       if (Array.isArray(data.examples) && data.examples.length > 0) {
         setExamples((prev) => [...prev, ...data.examples!]);
       }
     } catch (err) {
+      if (controller.signal.aborted) return;
       setMoreError(err instanceof Error ? err.message : 'Gagal memuat contoh hitungan lain.');
     } finally {
-      setLoadingMore(false);
+      if (!controller.signal.aborted) {
+        setLoadingMore(false);
+      }
     }
   };
 
@@ -133,8 +156,26 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
           <h2 className="text-xl font-bold tracking-tight text-ink lg:text-2xl">
             {topic.title}
           </h2>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted">{topic.subtitle}</p>
+          <p className="max-w-2xl text-sm leading-relaxed text-muted">
+            <RichMathText text={topic.subtitle} />
+          </p>
         </div>
+
+        {onRegenerateTopic && (
+          <button
+            type="button"
+            onClick={onRegenerateTopic}
+            disabled={isRegenerating}
+            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50 sm:self-end"
+          >
+            {isRegenerating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" />
+            )}
+            <span>{isRegenerating ? 'Menyusun Ulang…' : 'Perdalam Materi AI'}</span>
+          </button>
+        )}
       </div>
 
       {/* 2-Column Split Workspace: 60% Left (7 cols) / 40% Right (5 cols) */}
@@ -203,9 +244,16 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                       </span>
                     </button>
                   </div>
-                  <p className="text-[15.5px] text-ink leading-[1.68]">
-                    {simplerMode ? topic.simplerExplanation : topic.everydayAnalogy}
-                  </p>
+                  <div className="space-y-3 text-[15.5px] leading-[1.75] text-ink">
+                    {(simplerMode ? topic.simplerExplanation : topic.everydayAnalogy)
+                      .split(/\n{2,}/)
+                      .filter(Boolean)
+                      .map((paragraph, pIdx) => (
+                        <p key={pIdx}>
+                          <RichMathText text={paragraph} />
+                        </p>
+                      ))}
+                  </div>
                 </div>
 
                 {/* Formal Definition & Key Takeaways */}
@@ -213,17 +261,26 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                   <h3 className="text-sm font-bold text-ink">
                     Definisi Formal & Poin Inti
                   </h3>
-                  <p className="text-[15.5px] text-muted leading-[1.68]">
-                    {topic.formalDefinition}
-                  </p>
-                  <ul className="space-y-2 pt-1">
-                    {topic.keyTakeaways.map((point, idx) => (
+                  <div className="space-y-3 text-[15.5px] leading-[1.75] text-muted">
+                    {topic.formalDefinition
+                      .split(/\n{2,}/)
+                      .filter(Boolean)
+                      .map((paragraph, pIdx) => (
+                        <p key={pIdx}>
+                          <RichMathText text={paragraph} />
+                        </p>
+                      ))}
+                  </div>
+                  <ul className="space-y-2.5 pt-1">
+                    {(topic.keyTakeaways ?? []).map((point, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-2.5 text-sm text-ink"
+                        className="flex items-start gap-2.5 text-sm leading-relaxed text-ink"
                       >
-                        <CheckCircle2 className="w-4 h-4 text-accent shrink-0 mt-1" />
-                        <span>{point}</span>
+                        <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-accent" />
+                        <span>
+                          <RichMathText text={point} />
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -268,7 +325,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <h4 className="text-sm font-bold text-ink">
-                              {ex.title}
+                              <RichMathText text={ex.title} />
                             </h4>
                             <span
                               className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
@@ -286,7 +343,9 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                             <p className="text-xs font-semibold text-muted">
                               Soal
                             </p>
-                            <p className="text-sm text-ink">{ex.soal}</p>
+                            <p className="text-sm leading-relaxed text-ink">
+                              <RichMathText text={ex.soal} />
+                            </p>
                             {ex.soalLatex && (
                               <div className="rounded-lg bg-subtle px-3 py-2 border border-hairline">
                                 <MathRenderer latex={ex.soalLatex} displayMode />
@@ -300,9 +359,11 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                               <span className="font-semibold text-muted block mb-1">
                                 Diketahui
                               </span>
-                              <ul className="space-y-0.5 text-ink">
-                                {ex.diketahui.map((d, i) => (
-                                  <li key={i}>• {d}</li>
+                              <ul className="space-y-1 text-ink">
+                                {(ex.diketahui ?? []).map((d, i) => (
+                                  <li key={i}>
+                                    • <RichMathText text={d} />
+                                  </li>
                                 ))}
                               </ul>
                             </div>
@@ -310,7 +371,9 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                               <span className="font-semibold text-muted block mb-1">
                                 Ditanya
                               </span>
-                              <p className="text-ink">{ex.ditanya}</p>
+                              <p className="text-ink">
+                                <RichMathText text={ex.ditanya} />
+                              </p>
                             </div>
                           </div>
 
@@ -320,7 +383,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                               Rumus / Hukum yang Dipakai
                             </span>
                             <p className="text-xs font-medium text-ink">
-                              {ex.rumusDipakai}
+                              <RichMathText text={ex.rumusDipakai} />
                             </p>
                             {ex.rumusLatex && (
                               <MathRenderer latex={ex.rumusLatex} displayMode />
@@ -332,7 +395,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                             <span className="text-xs font-semibold text-muted block">
                               Cara Hitung Langkah demi Langkah
                             </span>
-                            {ex.langkah.map((step) => (
+                            {(ex.langkah ?? []).map((step) => (
                               <div
                                 key={step.stepNumber}
                                 className="rounded-lg border border-hairline p-3 space-y-1.5"
@@ -342,7 +405,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                                     {step.stepNumber}
                                   </span>
                                   <span className="text-xs font-bold text-ink">
-                                    {step.title}
+                                    <RichMathText text={step.title} />
                                   </span>
                                 </div>
                                 {step.formulaLatex && (
@@ -351,7 +414,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                                   </div>
                                 )}
                                 <p className="text-xs text-muted leading-relaxed">
-                                  {step.explanation}
+                                  <RichMathText text={step.explanation} />
                                 </p>
                               </div>
                             ))}
@@ -363,7 +426,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                               Jawaban Akhir
                             </span>
                             <p className="text-sm font-bold text-ink">
-                              {ex.jawabanAkhir}
+                              <RichMathText text={ex.jawabanAkhir} />
                             </p>
                             {ex.jawabanLatex && (
                               <MathRenderer latex={ex.jawabanLatex} displayMode />

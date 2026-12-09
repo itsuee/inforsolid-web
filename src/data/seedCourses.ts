@@ -90,16 +90,16 @@ export const SEED_TOPICS: Record<string, StudyTopicData> = {
     subtitle: 'Tabel Kebenaran, Gerbang Universal NAND/NOR, dan Penyederhanaan Hukum Boolean',
     isQuantitativeOrLogic: true,
     everydayAnalogy:
-      'Bayangkan gerbang logika seperti saklar lampu pintar di ruang lab UMSURA. Gerbang AND berarti lampu hanya menyala jika saklar pintu DAN saklar meja keduanya ON. Gerbang OR berarti lampu menyala jika salah satu saklar saja ON, sedangkan NOT membalikkan kondisi saklar.',
+      'Bayangkan gerbang logika seperti sistem saklar pengaman pada pintu ruang server kampus. Pada gerbang AND, lampu indikator hanya mau menyala jika dua kunci sekaligus diputar bersama (kunci dosen DAN kunci asisten keduanya aktif). Jika salah satu saja masih mati, rangkaian tetap terputus.\n\nSebaliknya, pada gerbang OR, lampu cukup mendapat sinyal aktif dari salah satu pintu saja untuk menyala—misalnya tombol di meja depan ATAU tombol di pintu belakang. Sementara itu, gerbang NOT bekerja seperti saklar pembalik otomatis: saat kondisi input aktif ($1$), keluarannya justru dipadamkan ($0$), dan sebaliknya.',
     simplerExplanation:
-      'Komputer hanya mengenal angka 1 (ada listrik / Benar) dan 0 (mati / Salah). Gerbang logika adalah aturan sederhana untuk menggabungkan sinyal 0 dan 1 itu menjadi keputusan baru.',
+      'Di tingkat paling dasar, prosesor komputer tidak mengerti kata-kata atau angka desimal; ia hanya membaca ada atau tidaknya tegangan listrik, yang dilambangkan dengan angka $1$ (Benar / Nyala) dan $0$ (Salah / Mati).\n\nGerbang logika hanyalah aturan kecil berbentuk rangkaian elektronik untuk menggabungkan sinyal $0$ dan $1$ itu menjadi keputusan baru—mirip seperti aturan "lulus jika tugas dikerjakan DAN nilai UAS mencukupi".',
     formalDefinition:
-      'Gerbang logika adalah blok penyusun dasar rangkaian digital yang mengimplementasikan fungsi Aljabar Boolean f: {0,1}^n -> {0,1} menggunakan operasi dasar konjungsi (AND), disjungsi (OR), dan negasi (NOT), serta kombinasinya (NAND, NOR, XOR, XNOR).',
+      'Gerbang logika adalah blok penyusun dasar rangkaian digital yang mengimplementasikan fungsi Aljabar Boolean $f: \\{0,1\\}^n \\to \\{0,1\\}$ menggunakan operasi dasar konjungsi ($\\text{AND}$), disjungsi ($\\text{OR}$), dan negasi ($\\text{NOT}$), beserta turunannya ($\\text{NAND}$, $\\text{NOR}$, $\\text{XOR}$, $\\text{XNOR}$).\n\nNotasi $\\{0,1\\}^n \\to \\{0,1\\}$ berarti rangkaian menerima $n$ buah jalur input biner (masing-masing hanya bernilai $0$ atau $1$) lalu memetakannya secara deterministik menjadi satu sinyal output biner tunggal.\n\nMemahami Aljabar Boolean membantu insinyur Informatika menyederhanakan rangkaian jutaan transistor agar lebih cepat, hemat daya listrik, dan bebas dari kondisi logika yang boros.',
     keyTakeaways: [
-      'Gerbang AND menghasilkan 1 hanya jika seluruh input bernilai 1; gerbang OR menghasilkan 1 jika minimal satu input bernilai 1.',
-      'NAND dan NOR disebut Universal Gate karena dapat membentuk seluruh fungsi logika lainnya.',
-      'Hukum De Morgan mengubah komplemen perkalian menjadi penjumlahan komplemen dan sebaliknya.',
-      'Gerbang XOR bernilai 1 apabila kedua input berbeda (A != B), sangat krusial pada rangkaian penjumlah (Half Adder).',
+      'Gerbang $\\text{AND}$ ($A \\cdot B$) menghasilkan $1$ hanya jika seluruh input bernilai $1$; gerbang $\\text{OR}$ ($A + B$) menghasilkan $1$ jika minimal satu input bernilai $1$.',
+      'Gerbang $\\text{NAND}$ dan $\\text{NOR}$ disebut Universal Gate karena satu jenis gerbang saja bisa dirangkai ulang untuk membentuk $\\text{NOT}$, $\\text{AND}$, maupun $\\text{OR}$.',
+      'Hukum De Morgan memecah garis komplemen panjang dan membalik operatornya: $\\overline{A \\cdot B} = \\overline{A} + \\overline{B}$ serta $\\overline{A + B} = \\overline{A} \\cdot \\overline{B}$.',
+      'Gerbang $\\text{XOR}$ ($A \\oplus B$) bernilai $1$ hanya ketika kedua input saling berbeda ($A \\neq B$), menjadikannya komponen utama rangkaian penjumlah (Half Adder).',
     ],
     calculationExamples: [
       {
@@ -221,28 +221,56 @@ export const SEED_TOPICS: Record<string, StudyTopicData> = {
           subtopic: 'Penyederhanaan Ekspresi Boolean (De Morgan & Absorpsi)',
           priority: 'Wajib Keluar',
           weightPercent: 35,
-          notes: 'Biasanya berbentuk soal uraian: sederhanakan fungsi 3–4 variabel lalu gambar rangkaiannya.',
+          notes: 'Biasanya berbentuk soal uraian: kamu diminta menyederhanakan fungsi $3$–$4$ variabel terlebih dahulu lalu menggambar rangkaian gerbang logika hasilnya.',
+          coreMaterial: [
+            'Prioritas evaluasi ekspresi Boolean selalu berurutan dari kurung $()$, lalu komplemen $\\overline{A}$ ($\\text{NOT}$), perkalian logika $A \\cdot B$ ($\\text{AND}$), dan terakhir penjumlahan $A + B$ ($\\text{OR}$).',
+            'Gunakan Hukum Absorpsi $A + A \\cdot B = A$ dan $A + \\overline{A} \\cdot B = A + B$ untuk memangkas suku berlebih tanpa mengubah tabel kebenaran.',
+            'Negasi ganda saling meniadakan ($\\overline{\\overline{A}} = A$), sementara identitas komplemen menjamin $X + \\overline{X} = 1$ dan $X \\cdot \\overline{X} = 0$.',
+          ],
+          keyFormula: "\\overline{A \\cdot B} = \\overline{A} + \\overline{B}   |   \\overline{A + B} = \\overline{A} \\cdot \\overline{B}   |   A + \\overline{A} \\cdot B = A + B",
+          memoryHook: 'De Morgan: Pecah garis atasnya, lalu balik tanda operatornya ($+$ menjadi $\\cdot$, $\\cdot$ menjadi $+$).',
         },
         {
           id: 'k2',
           subtopic: 'Tabel Kebenaran & Gerbang Universal NAND/NOR',
           priority: 'Wajib Keluar',
           weightPercent: 30,
-          notes: 'Membuktikan ekuivalensi dua rangkaian memakai tabel kebenaran 8 baris.',
+          notes: 'Sering diujikan untuk membuktikan kesetaraan dua rangkaian berbeda lewat tabel kebenaran lengkap atau mengganti semua gerbang menjadi $\\text{NAND}$ saja.',
+          coreMaterial: [
+            'Untuk $n$ buah variabel input, tabel kebenaran wajib memuat tepat $2^n$ baris kombinasi (misalnya $3$ variabel $= 8$ baris, $4$ variabel $= 16$ baris).',
+            'Gerbang $\\text{NAND}$ dapat meniru semua gerbang dasar: $1$ gerbang $\\text{NAND}(A,A)$ menjadi $\\text{NOT}$, $2$ gerbang menjadi $\\text{AND}$, dan $3$ gerbang menjadi $\\text{OR}$.',
+            'Gerbang $\\text{XOR}$ ($A \\oplus B$) bernilai $1$ hanya jika jumlah input bernilai $1$ berjumlah ganjil (untuk $2$ input: kedua input berbeda).',
+          ],
+          keyFormula: '\\text{NOT} = \\text{NAND}(A,A)   |   \\text{AND} = 2 \\times \\text{NAND}   |   \\text{OR} = 3 \\times \\text{NAND}',
+          memoryHook: 'Ingat pola 1-2-3 gerbang $\\text{NAND}$: $1$ jadi $\\text{NOT}$, $2$ jadi $\\text{AND}$, $3$ jadi $\\text{OR}$.',
         },
         {
           id: 'k3',
           subtopic: 'Konversi Sistem Bilangan (Biner, Oktal, Heksa)',
           priority: 'Konsep Kunci',
           weightPercent: 20,
-          notes: 'Konversi cepat antar basis sebelum melakukan operasi komplemen-2.',
+          notes: 'Menguji kecepatan konversi antar basis bilangan komputer sebelum melakukan penjumlahan biner bertanda (Two\'s Complement).',
+          coreMaterial: [
+            'Dari biner ke Oktal ($2^3 = 8$), kelompokkan bit per $3$ digit dari kanan; ke Heksadesimal ($2^4 = 16$), kelompokkan per $4$ digit dari kanan.',
+            'Digit Heksadesimal untuk nilai $10$–$15$ diwakili huruf berurutan: $A=10, B=11, C=12, D=13, E=14, F=15$.',
+            'Representasi bilangan negatif biner (Two\'s Complement) diperoleh dengan membalik seluruh bit ($0 \\leftrightarrow 1$) lalu menambahkan $1$ pada bit paling kanan.',
+          ],
+          keyFormula: '1\\text{ digit Oktal} = 3\\text{ bit}   |   1\\text{ digit Heksa} = 4\\text{ bit}   |   -X = (\\sim X) + 1',
+          memoryHook: 'Oktal $= 3$ bit, Heksa $= 4$ bit; jika kelompok paling kiri kurang bit, cukup tambahkan angka $0$ di depan.',
         },
         {
           id: 'k4',
           subtopic: 'Analisis Rangkaian Kombinasional (Half/Full Adder)',
           priority: 'Sering Jadi Jebakan',
           weightPercent: 15,
-          notes: 'Perhatikan perbedaan output Sum (XOR) dan Carry (AND).',
+          notes: 'Jebakan paling sering muncul saat menanyakan keluaran $\\text{Sum}$ dan $\\text{Carry}$ ketika seluruh input bernilai $1$.',
+          coreMaterial: [
+            'Half Adder menjumlahkan $2$ bit ($A$ dan $B$) tanpa bawaan sebelumnya, sehingga cukup memakai $1$ gerbang $\\text{XOR}$ untuk $\\text{Sum}$ dan $1$ gerbang $\\text{AND}$ untuk $\\text{Carry}$.',
+            'Full Adder menjumlahkan $3$ bit ($A, B, C_{\\text{in}}$) dan dibangun dari $2$ Half Adder yang keluarannya digabung dengan $1$ gerbang $\\text{OR}$ untuk menghasilkan $C_{\\text{out}}$.',
+            'Saat $A = 1$ dan $B = 1$ pada Half Adder, nilai $\\text{Sum} = 0$ dan $\\text{Carry} = 1$ karena hasil penjumlahannya adalah $10_2 = 2_{10}$.',
+          ],
+          keyFormula: '\\text{Sum} = A \\oplus B   |   \\text{Carry} = A \\cdot B   |   \\text{Full Sum} = A \\oplus B \\oplus C_{\\text{in}}',
+          memoryHook: '$\\text{SUM}$ pakai $\\text{XOR}$ (beda baru $1$), sedangkan $\\text{CARRY}$ pakai $\\text{AND}$ (penuh semua $1$ baru lempar ke kiri).',
         },
       ],
       lecturerTraps: [
@@ -599,16 +627,16 @@ for (const A of [0, 1]) {
     subtitle: 'Menguasai Alamat Memori (&), Dereference (*), dan Aritmetika Pointer pada Array',
     isQuantitativeOrLogic: true,
     everydayAnalogy:
-      'Variabel biasa seperti loker kampus yang menyimpan buku langsung di dalamnya. Pointer bukan bukunya, melainkan secarik kertas yang berisi NOMOR LOKER (alamat memori). Dengan mengetahui nomor lokernya, kita bisa mendatangi loker itu dan mengubah isinya dari jauh.',
+      'Bayangkan variabel biasa seperti sebuah loker di gedung fakultas yang menyimpan buku langsung di dalamnya. Jika kamu ingin meminjamkan buku itu ke teman untuk diedit, kamu harus memfotokopi seluruh isi loker atau membawa bukunya secara fisik.\n\nPointer bukanlah bukunya, melainkan secarik catatan kecil berisi NOMOR LOKER (alamat memori RAM, misalnya 0x7ff0). Selama temanmu memegang nomor lokernya (&x), ia bisa langsung membuka loker aslinya (*p) dan mengubah buku di dalam tanpa perlu menyalin data besar berulang kali.',
     simplerExplanation:
-      'Pointer hanyalah variabel khusus yang isinya bukan angka biasa, melainkan alamat rumah (memori RAM) tempat variabel lain tinggal.',
+      'Variabel biasa menyimpan nilai langsung (seperti angka $10$). Pointer adalah variabel khusus yang tidak menyimpan angkanya, melainkan menyimpan "alamat rumah" tempat angka itu tinggal di RAM komputer.\n\nSimbol & berarti "tolong ambilkan alamatnya", sedangkan simbol * saat dipakai di ekspresi berarti "buka pintu di alamat itu dan lihat atau ubah isinya".',
     formalDefinition:
-      'Pointer adalah tipe variabel yang menyimpan alamat memori (memory address) dari objek lain dalam RAM. Nama sebuah array statis di C++ secara implisit bertindak sebagai pointer konstan menuju elemen indeks ke-0 (&arr[0]).',
+      'Pointer adalah tipe variabel yang menyimpan alamat memori (memory address) dari objek atau variabel lain di dalam RAM, dengan ukuran alamat yang bergantung pada arsitektur sistem (umumnya $64$-bit atau $8$ byte).\n\nDi bahasa C++, nama sebuah array statis seperti arr secara otomatis bertransformasi (decay) menjadi pointer konstan yang menunjuk tepat ke elemen pertamanya (&arr[0]). Karena elemen array tersusun bersebelahan di RAM, menggeser pointer sejauh $i$ langkah (ptr + i) otomatis melompat sejauh $i \\times \\text{sizeof}(T)$ byte.\n\nPenguasaan pointer penting untuk efisiensi pemrosesan data besar, manipulasi string/array tingkat rendah, serta memahami mengapa fungsi bisa mengubah nilai variabel di luar lingkupnya (pass-by-pointer).',
     keyTakeaways: [
-      'Operator & (Address-of) menghasilkan alamat memori sebuah variabel; operator * (Dereference) mengakses isi di alamat tersebut.',
-      'Menambah pointer integer (ptr + 1) menggeser alamat sejauh sizeof(int) = 4 byte, bukan 1 byte.',
-      'Selalu inisialisasi pointer dengan alamat sah atau nullptr untuk menghindari Segmentation Fault.',
-      'Pass-by-pointer memungkinkan fungsi mengubah nilai variabel asli di luar scope fungsi.',
+      'Operator & (Address-of) membaca alamat RAM sebuah variabel, sedangkan operator * (Dereference) mengakses atau menimpa nilai di alamat tujuan.',
+      'Menambah pointer integer (ptr + 1) tidak bergeser $1$ byte, melainkan melompat otomatis sejauh $\\text{sizeof}(\\text{int}) = 4$ byte.',
+      'Selalu inisialisasi pointer baru dengan alamat sah atau nullptr sebelum dipakai agar program bebas dari Segmentation Fault.',
+      'Pass-by-pointer swap(&a, &b) mengirim alamat asli sehingga perubahan di dalam fungsi langsung mengubah isi variabel di main().',
     ],
     calculationExamples: [
       {
@@ -718,6 +746,13 @@ for (const A of [0, 1]) {
           priority: 'Wajib Keluar',
           weightPercent: 40,
           notes: 'Menebak output program C++ yang memanipulasi *p, p++, dan &x.',
+          coreMaterial: [
+            'Operator & mengambil alamat RAM variabel, sedangkan * (dereference) membaca/mengubah isi di alamat tujuan.',
+            'Nama array (arr) otomatis menunjuk ke elemen pertama (&arr[0]), sehingga *(arr + i) identik dengan arr[i].',
+            'Hati-hati prioritas: (*p)++ menambah NILAI di alamat p, sedangkan *p++ menggeser ALAMAT p ke elemen berikutnya.',
+          ],
+          keyFormula: 'int *p = &x;   *p = 20; (ubah x)   |   *(arr + i) == arr[i]',
+          memoryHook: '& = "Alamatnya mana?", * = "Buka isinya!"; pakai kurung (*p)++ ubah nilai, tanpa kurung *p++ geser alamat.',
         },
         {
           id: 'pk2',
@@ -725,6 +760,13 @@ for (const A of [0, 1]) {
           priority: 'Wajib Keluar',
           weightPercent: 30,
           notes: 'Fungsi swap(int *a, int *b) selalu muncul di soal essay atau pilihan ganda.',
+          coreMaterial: [
+            'Pass-by-Value hanya mengirim salinan angka: perubahan parameter di dalam fungsi TIDAK mengubah variabel asli di main().',
+            'Pass-by-Pointer mengirim alamat (&a, &b) sehingga fungsi bisa menulis langsung ke RAM variabel pemanggil lewat *a dan *b.',
+            'Mengubah pointer lokal (b = &temp) di dalam swap tidak menukar isi variabel luar; harus ubah nilainya (*b = temp).',
+          ],
+          keyFormula: 'void swap(int *a, int *b) { int t=*a; *a=*b; *b=t; }  // panggil: swap(&x, &y)',
+          memoryHook: 'Pass-by-value itu cuma edit fotokopian; pakai & dan * artinya langsung edit dokumen aslinya di RAM.',
         },
         {
           id: 'pk3',
@@ -732,6 +774,13 @@ for (const A of [0, 1]) {
           priority: 'Konsep Kunci',
           weightPercent: 15,
           notes: 'Menghitung alamat arr[k] jika alamat awal dan sizeof tipe data diketahui.',
+          coreMaterial: [
+            'Pointer tidak melompat 1 byte, melainkan melompat sesuai ukuran tipe datanya: char = 1B, int = 4B, double = 8B.',
+            'Indeks array dimulai dari 0, jadi jarak arr[i] dari alamat awal adalah i × sizeof(tipe).',
+            'Ubah hasil perkalian offset desimal ke heksadesimal (basis 16: 10=A ... 15=F) sebelum menjumlahkan ke alamat dasar.',
+          ],
+          keyFormula: 'Alamat(arr[i]) = Base + i × sizeof(T)   // contoh: 0x7ff0 + 2×4 = 0x7ff8',
+          memoryHook: 'Jangan langsung ditambah i! Selalu kalikan i dengan ukuran tipe (int=4, double=8), baru ubah ke Hex.',
         },
         {
           id: 'pk4',
@@ -739,6 +788,13 @@ for (const A of [0, 1]) {
           priority: 'Sering Jadi Jebakan',
           weightPercent: 15,
           notes: 'Membedakan deklarasi int *p = nullptr dengan akses *p yang menyebabkan crash.',
+          coreMaterial: [
+            'Wild pointer adalah pointer yang dideklarasikan tanpa nilai awal (int *p;) sehingga menunjuk alamat acak berbahaya.',
+            'Selalu beri nilai nullptr saat inisialisasi dan cek (if (p != nullptr)) sebelum mengakses *p agar bebas Segmentation Fault.',
+            'Dangling pointer terjadi jika memori sudah dihapus (delete p) tapi pointer masih dipakai tanpa di-set ulang ke nullptr.',
+          ],
+          keyFormula: 'int *p = nullptr;   if (p != nullptr) { *p = 10; }',
+          memoryHook: 'Pointer baru lahir wajib diisi nullptr; sebelum buka pintu (*p), cek dulu pintunya ada atau null.',
         },
       ],
       lecturerTraps: [
@@ -1070,16 +1126,16 @@ for (let i = 0; i < arr.length; i++) {
     subtitle: 'Aturan Pangkat, Aturan Rantai (Chain Rule), dan Optimasi Fungsi',
     isQuantitativeOrLogic: true,
     everydayAnalogy:
-      'Bayangkan speedometer mobil di jalan tol. Jarak total yang kamu tempuh adalah fungsi f(x), sedangkan angka yang ditunjukkan jarum speedometer pada detik itu juga adalah TURUNAN f\'(x)—yaitu seberapa cepat posisi berubah pada satu titik waktu.',
+      'Bayangkan kamu sedang menyetir mobil di jalan tol Surabaya–Malang. Total jarak yang sudah kamu tempuh sejak gerbang tol adalah fungsi posisi $f(x)$, sedangkan angka yang ditunjukkan jarum speedometer tepat pada satu detik tertentu adalah turunan $f\'(x)$—yaitu seberapa cepat posisimu berubah pada momen itu juga.\n\nKalau speedometer menunjukkan angka $80\\text{ km/jam}$, artinya kurva jarakmu sedang menanjak tajam. Kalau mobil berhenti di lampu merah sehingga jarum menunjuk $0$, artinya kurva posisimu sedang datar (titik stasioner, di mana kemiringannya $m = 0$).',
     simplerExplanation:
-      'Turunan mengukur kemiringan (kecepatan berubah) suatu kurva pada titik tertentu. Untuk pangkat, turunkan pangkatnya ke depan lalu kurangi pangkat lama dengan 1.',
+      'Turunan mengukur seberapa curam atau seberapa cepat suatu grafik naik atau turun pada satu titik tertentu, bukan rata-rata sepanjang perjalanan.\n\nUntuk rumus pangkat sederhana seperti $x^n$, cara cepatnya hanya dua langkah: turunkan pangkatnya ke depan sebagai pengali, lalu kurangi pangkat lamanya dengan $1$ sehingga menjadi $n x^{n-1}$.',
     formalDefinition:
-      'Turunan pertama fungsi f(x) terhadap x didefinisikan sebagai limit laju perubahan sesaat: f\'(x) = lim_{h->0} (f(x+h) - f(x))/h, selama nilai limit tersebut ada dan berhingga.',
+      'Turunan pertama fungsi $f(x)$ terhadap variabel $x$ didefinisikan melalui limit laju perubahan sesaat: $$f\'(x) = \\lim_{h \\to 0} \\frac{f(x + h) - f(x)}{h}$$ selama nilai limit tersebut ada dan berhingga.\n\nDalam rumus tersebut, $h$ adalah jarak geser kecil di sumbu-$x$, pembilang $f(x+h) - f(x)$ adalah perubahan tinggi kurva ($\\Delta y$), dan pembagian dengan $h$ adalah kemiringan garis penghubung dua titik. Ketika $h$ menyusut mendekati $0$, dua titik itu menyatu menjadi satu titik singgung.\n\nDi Teknik Informatika, konsep turunan dan gradien $f\'(x) = 0$ menjadi tulang punggung algoritma optimasi seperti Gradient Descent saat melatih model kecerdasan buatan untuk mencari galat (error) terendah.',
     keyTakeaways: [
-      'Aturan pangkat: turunan dari x^n adalah n * x^(n-1). Turunan konstanta selalu 0.',
-      'Aturan rantai (Chain Rule): untuk fungsi komposisi f(g(x)), kalikan turunan fungsi luar dengan turunan fungsi dalam g\'(x).',
-      'Nilai f\'(x) = 0 menandakan titik stasioner (kandidat nilai maksimum atau minimum lokal).',
-      'Gradien garis singgung kurva di x = a adalah m = f\'(a).',
+      'Aturan Pangkat: turunan dari $a \\cdot x^n$ adalah $a \\cdot n \\cdot x^{n-1}$, dan turunan setiap konstanta selalu $0$ karena nilainya tidak berubah.',
+      'Aturan Rantai (Chain Rule): untuk fungsi bersarang $f(u(x))$, turunkan kulit luarnya terlebih dahulu lalu wajib kalikan dengan turunan bagian dalam $u\'(x)$.',
+      'Saat $f\'(x) = 0$, garis singgung kurva mendatar sempurna (titik stasioner) yang menandai kandidat nilai puncak maksimum atau lembah minimum.',
+      'Gradien kemiringan garis singgung kurva tepat di titik $(x_1, y_1)$ sama persis dengan nilai turunan pertamanya: $m = f\'(x_1)$.',
     ],
     calculationExamples: [
       {
@@ -1178,31 +1234,59 @@ for (let i = 0; i < arr.length; i++) {
       kisiKisi: [
         {
           id: 'kk1',
-          subtopic: 'Turunan Fungsi Komposisi (Chain Rule) & Hasil Bagi (u/v)',
+          subtopic: 'Turunan Fungsi Komposisi (Chain Rule) & Hasil Bagi ($u/v$)',
           priority: 'Wajib Keluar',
           weightPercent: 35,
-          notes: 'Sering digabungkan dengan akar kuadrat dan fungsi eksponensial/trigonometri.',
+          notes: 'Sering digabungkan dengan bentuk akar kuadrat atau fungsi pangkat tinggi dalam soal uraian UAS.',
+          coreMaterial: [
+            'Selalu ubah bentuk akar $\\sqrt{u}$ menjadi pangkat pecahan $u^{1/2}$ sebelum menurunkan agar aturan pangkat bisa langsung diterapkan.',
+            'Aturan Rantai: turunkan fungsi luar dengan menjaga isi kurung tetap utuh, lalu wajib dikalikan dengan turunan fungsi di dalam kurung $u\'(x)$.',
+            'Aturan Hasil Bagi $\\left(\\frac{u}{v}\\right)\'$: pembilang selalu berbentuk $u\'v - uv\'$ (ingat tanda kurang, bukan tambah) lalu dibagi $v^2$.',
+          ],
+          keyFormula: "[u(x)^n]' = n \\cdot u^{n-1} \\cdot u'   |   \\left(\\frac{u}{v}\\right)' = \\frac{u'v - uv'}{v^2}",
+          memoryHook: 'Chain Rule = kupas bawang dari luar ke dalam; Pembagian = "$u\'v$ MINUS $uv\'$" dibagi $v^2$.',
         },
         {
           id: 'kk2',
-          subtopic: 'Limit Bentuk Tak Tentu (0/0) dengan Pemfaktoran / L\'Hopital',
+          subtopic: 'Limit Bentuk Tak Tentu ($0/0$) dengan Pemfaktoran / L\'Hôpital',
           priority: 'Wajib Keluar',
           weightPercent: 25,
-          notes: 'Cek substitusi langsung dahulu; jika 0/0, faktorkan atau kalikan sekawan.',
+          notes: 'Langkah wajib di UAS adalah menguji substitusi langsung terlebih dahulu; baru pakai pemfaktoran, sekawan, atau L\'Hôpital jika muncul $0/0$.',
+          coreMaterial: [
+            'Uji substitusi langsung $x \\to a$ terlebih dahulu; jika hasilnya sudah berupa bilangan nyata (bukan $0/0$ atau $\\infty/\\infty$), langsung selesai tanpa manipulasi.',
+            'Jika menghasilkan $0/0$ pada polinomial, faktorkan pembilang dan penyebut untuk mencoret faktor pembuat nol $(x - a)$.',
+            'Aturan L\'Hôpital memperbolehkan kita menurunkan pembilang dan penyebut secara terpisah: $\\lim \\frac{f(x)}{g(x)} = \\lim \\frac{f\'(x)}{g\'(x)}$ (bukan rumus hasil bagi $u/v$!).',
+          ],
+          keyFormula: "\\lim_{x \\to a} \\frac{f(x)}{g(x)} = \\lim_{x \\to a} \\frac{f'(x)}{g'(x)} \\quad (\\text{untuk bentuk } \\frac{0}{0} \\text{ atau } \\frac{\\infty}{\\infty})",
+          memoryHook: 'Substitusi dulu! Kalau mentok $\\frac{0}{0}$: Faktorkan, kali Sekawan (jika ada akar), atau pakai L\'Hôpital.',
         },
         {
           id: 'kk3',
           subtopic: 'Persamaan Garis Singgung & Nilai Ekstrim',
           priority: 'Konsep Kunci',
           weightPercent: 25,
-          notes: 'Gunakan y - y1 = m(x - x1) dengan m = f\'(x1).',
+          notes: 'Menguji kemampuan mencari gradien di satu titik $x_1$ serta menentukan puncak/lembah kurva.',
+          coreMaterial: [
+            'Nilai turunan pertama $f\'(x_1)$ tepat merupakan gradien kemiringan $m$ dari garis singgung kurva di titik $(x_1, y_1)$.',
+            'Titik stasioner (puncak bukit atau dasar lembah) terjadi tepat ketika kurva datar, yaitu saat $f\'(x) = 0$.',
+            'Uji turunan kedua: jika $f\'\'(x) > 0$ kurva terbuka ke atas (minimum lokal), sedangkan jika $f\'\'(x) < 0$ kurva terbuka ke bawah (maksimum lokal).',
+          ],
+          keyFormula: "y - y_1 = m(x - x_1), \\; m = f'(x_1)   |   \\text{Stasioner: } f'(x) = 0",
+          memoryHook: '$f\'(x)$ adalah kemiringan. Jika $m = 0$ berarti datar; $f\'\' > 0$ kurva tersenyum (minimum).',
         },
         {
           id: 'kk4',
-          subtopic: 'Determinan & Invers Matriks 2x2 / 3x3',
+          subtopic: 'Determinan & Invers Matriks $2 \\times 2$ / $3 \\times 3$',
           priority: 'Sering Jadi Jebakan',
           weightPercent: 15,
-          notes: 'Perhatikan tanda selang-seling (+, -, +) pada ekspansi kofaktor 3x3.',
+          notes: 'Jebakan paling umum saat menghitung determinan $3 \\times 3$ adalah lupa tanda selang-seling ($+, -, +$) pada ekspansi kofaktor.',
+          coreMaterial: [
+            'Suatu matriks persegi $A$ hanya memiliki invers $A^{-1}$ apabila determinannya tidak nol ($\\det(A) \\neq 0$, bukan matriks singular).',
+            'Untuk matriks $2 \\times 2$, hitung $\\det(A) = ad - bc$; untuk inversnya, tukar elemen diagonal utama ($a \\leftrightarrow d$) dan beri tanda minus pada $b$ dan $c$.',
+            'Pada ekspansi kofaktor baris pertama matriks $3 \\times 3$, pola tanda pengalinya wajib bergantian $+$, $-$, $+$.',
+          ],
+          keyFormula: "\\det\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} = ad - bc   |   A^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}",
+          memoryHook: 'Invers $2 \\times 2$: Tukar posisi $a$-$d$, kasih minus ke $b$-$c$, lalu bagi dengan determinan $ad - bc$.',
         },
       ],
       lecturerTraps: [
@@ -1463,16 +1547,16 @@ for (const x of [0, 1, 2, 3, 4]) {
     subtitle: 'Penyederhanaan Fungsi Logika SOP dengan Pengelompokan Gray Code',
     isQuantitativeOrLogic: true,
     everydayAnalogy:
-      'Jika Aljabar Boolean itu seperti merapikan kabel secara manual dengan rumus, Karnaugh Map adalah peta visual berpetak. Cukup lingkari angka 1 yang bertetangga dalam ukuran 2, 4, atau 8 petak—maka variabel yang berubah otomatis menghilang.',
+      'Jika menyederhanakan Aljabar Boolean secara manual terasa seperti merapikan tumpukan kabel kusut memakai banyak rumus aljabar, maka Karnaugh Map (K-Map) adalah peta visual berpetak yang langsung menampakkan polanya di depan mata.\n\nCukup letakkan angka $1$ pada petak-petak tabel sesuai nomor baris tabel kebenarannya, lalu lingkari kelompok angka $1$ yang bertetangga dalam ukuran $2, 4,$ atau $8$ petak. Variabel yang nilainya berubah di dalam lingkaran otomatis lenyap, menyisakan rumus paling singkat tanpa tebak-tebakan aljabar.',
     simplerExplanation:
-      'K-Map menyusun tabel kebenaran menjadi kotak 2D. Kita tinggal mengelompokkan angka 1 yang berdekatan (ukuran pangkat 2: 1, 2, 4, 8) untuk mendapatkan rumus logika terpendek.',
+      'K-Map mengubah tabel kebenaran yang panjang ke bawah menjadi papan kotak $2\\text{D}$ agar mata kita mudah melihat pola yang saling berdekatan.\n\nAturan mainnya sederhana: lingkari angka $1$ yang berdempetan dalam ukuran kelipatan pangkat dua ($1, 2, 4, 8$) sebesar mungkin—semakin besar lingkarannya, semakin pendek rumus logikanya.',
     formalDefinition:
-      'Peta Karnaugh (K-Map) adalah metode grafis untuk menyederhanakan fungsi Aljabar Boolean dengan menyusun minterm dalam urutan Gray Code sehingga sel bertetangga hanya berbeda tepat 1 bit.',
+      'Peta Karnaugh (K-Map) adalah metode grafis untuk meminimalkan fungsi Aljabar Boolean hingga $4$ atau $5$ variabel dengan menyusun setiap minterm menurut kode Gray (Gray Code: $00, 01, 11, 10$).\n\nMengapa urutannya meloncat dari $01$ ke $11$ lalu $10$? Karena aturan Gray Code memastikan dua petak yang bertetangga (termasuk ujung kiri dengan kanan, dan atas dengan bawah) hanya berbeda tepat $1$ bit saja. Secara aljabar, sifat ini mengeliminasi variabel yang berlawanan ($X + \\overline{X} = 1$) secara otomatis.\n\nHasil akhir K-Map berupa ekspresi minimal Sum of Products ($\\text{SOP}$, dari pengelompokan angka $1$) atau Product of Sums ($\\text{POS}$, dari pengelompokan angka $0$) yang langsung hemat jumlah gerbang logika saat dirangkai.',
     keyTakeaways: [
-      'Urutan label baris/kolom WAJIB memakai Gray Code: 00, 01, 11, 10 (bukan 10 lalu 11).',
-      'Ukuran kelompok (looping) hanya boleh pangkat 2: 1, 2, 4, 8, atau 16 sel.',
-      'Tepi kiri terhubung dengan tepi kanan, dan tepi atas terhubung dengan tepi bawah (wrap-around).',
-      'Sel Don\'t Care (X) boleh diikutkan dalam kelompok HANYA jika membantu memperbesar ukuran kelompok.',
+      'Urutan label baris dan kolom WAJIB memakai Gray Code ($00, 01, 11, 10$), bukan urutan biner biasa ($00, 01, 10, 11$).',
+      'Ukuran setiap kelompok (looping) wajib bernilai $2^k$ ($1, 2, 4, 8,$ atau $16$ sel) dan langsung mengeliminasi tepat $k$ buah variabel.',
+      'Peta K-Map bersifat melingkar (wrap-around): tepi paling kiri bertetangga langsung dengan tepi kanan, begitu pula tepi atas dengan tepi bawah.',
+      'Sel Don\'t Care ($X$) boleh dimasukkan ke dalam lingkaran HANYA jika membuat ukuran grup membesar (misalnya dari $2$ menjadi $4$).',
     ],
     calculationExamples: [
       {
@@ -1563,24 +1647,45 @@ for (const x of [0, 1, 2, 3, 4]) {
       kisiKisi: [
         {
           id: 'kmk1',
-          subtopic: 'K-Map 4 Variabel dengan Don\'t Care',
+          subtopic: 'K-Map $4$ Variabel dengan Kondisi Don\'t Care ($X$)',
           priority: 'Wajib Keluar',
           weightPercent: 50,
-          notes: 'Hampir selalu muncul di nomor terakhir UAS Sistem Digital.',
+          notes: 'Hampir selalu muncul di soal nomor terakhir UAS Sistem Digital sebagai penentu nilai maksimal.',
+          coreMaterial: [
+            'Header baris dan kolom K-Map wajib memakai urutan Gray Code $00, 01, 11, 10$ (ingat kolom ke-$3$ adalah $11$, bukan $10$!).',
+            'Setiap kelompok berukuran $2^k$ ($1, 2, 4, 8, 16$) otomatis menghapus tepat $k$ variabel dan boleh membungkus tepi kiri-kanan maupun atas-bawah.',
+            'Sel Don\'t Care ($X$) boleh ikut dilingkari HANYA jika berhasil memperbesar ukuran grup; sel $X$ yang tidak membantu boleh dibiarkan kosong.',
+          ],
+          keyFormula: '\\text{Gray Code: } 00, 01, 11, 10   |   \\text{Grup } 2^k \\implies \\text{hapus } k \\text{ variabel}',
+          memoryHook: 'Urutan sakti $00$-$01$-$11$-$10$! Lingkari sebesar mungkin, dan ajak $X$ numpang hanya jika grupnya jadi naik kelas.',
         },
         {
           id: 'kmk2',
-          subtopic: 'Pemilihan Prime Implicant Esensial',
+          subtopic: 'Pemilihan Prime Implicant Esensial (EPI)',
           priority: 'Sering Jadi Jebakan',
           weightPercent: 30,
-          notes: 'Jangan membuat kelompok redundant jika semua anggotanya sudah tertutup kelompok lain.',
+          notes: 'Dosen sering mengurangi poin bila mahasiswa menyisakan kelompok redundant yang semua anggotanya sudah tertutup kelompok lain.',
+          coreMaterial: [
+            'Essential Prime Implicant ($\\text{EPI}$) adalah kelompok yang mencakup minimal satu angka $1$ "terisolasi" yang tidak punya pilihan kelompok lain.',
+            'Mulailah melingkari dari angka $1$ yang paling sedikit tetangganya terlebih dahulu agar pemilihan grup tidak mubazir.',
+            'Sebelum menulis hasil akhir, periksa apakah ada kelompok tambahan yang seluruh sel $1$-nya sudah tercover kelompok lain—jika ada, hapus kelompok itu.',
+          ],
+          keyFormula: '\\text{Kunci EPI (angka } 1 \\text{ tunggal)} \\to \\text{Tutup sisa } 1 \\to \\text{Hapus grup } \\textit{redundant}',
+          memoryHook: 'Cari angka $1$ yang "jomblo" (cuma punya $1$ jalan grup), kunci grupnya duluan, baru bereskan sisanya.',
         },
         {
           id: 'kmk3',
-          subtopic: 'Bentuk POS (Product of Sums) dari angka 0',
+          subtopic: 'Bentuk $\\text{POS}$ (Product of Sums) dari Angka $0$',
           priority: 'Konsep Kunci',
           weightPercent: 20,
-          notes: 'Kelompokkan angka 0 pada peta untuk menyusun bentuk POS.',
+          notes: 'Sesekali dosen meminta hasil penyederhanaan dalam bentuk $\\text{POS}$ alih-alih $\\text{SOP}$ dengan mengelompokkan sel bernilai $0$.',
+          coreMaterial: [
+            'Bentuk $\\text{SOP}$ mengelompokkan sel angka $1$ (penjumlahan suku perkalian), sedangkan $\\text{POS}$ mengelompokkan sel angka $0$ (perkalian suku penjumlahan).',
+            'Aturan baca literal pada $\\text{POS}$ kebalikan dari $\\text{SOP}$: bit bernilai $0$ ditulis normal ($A$), sedangkan bit bernilai $1$ ditulis komplemen ($\\overline{A}$).',
+            'Variabel di dalam satu kurung dihubungkan dengan operator $\\text{OR}$ ($+$), lalu antarkurung dikalikan dengan operator $\\text{AND}$ ($\\cdot$).',
+          ],
+          keyFormula: "\\text{POS grup } 0: \\; (A + \\overline{B} + C) \\quad [0 \\to A, \\; 1 \\to \\overline{A}]",
+          memoryHook: '$\\text{POS}$ kebalikan $\\text{SOP}$: lingkari angka $0$, isi kurung pakai $+$, dan justru angka $1$ yang diberi tanda komplemen.',
         },
       ],
       lecturerTraps: [
